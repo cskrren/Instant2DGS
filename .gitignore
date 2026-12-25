@@ -22,3 +22,10 @@ data
 *.ply
 *.ckpt
 *.log
+
+# Sprint workspaces and external sources
+/external/
+/refinement/official/
+/refinement/deps/
+/refinement/capture*/
+/refinement/log/

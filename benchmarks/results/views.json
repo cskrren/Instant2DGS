@@ -1,0 +1,576 @@
+[
+  {
+    "scene": "scan24",
+    "camera": 23,
+    "labels": [
+      "Input photo",
+      "Original 2DGS",
+      "Sprint baseline",
+      "Sprint optimized"
+    ],
+    "methods": [
+      "input",
+      "ref",
+      "old",
+      "new"
+    ],
+    "crop": [
+      812,
+      410,
+      1330,
+      702
+    ],
+    "image": "0023.png",
+    "size": [
+      1554,
+      1162
+    ],
+    "intrinsics": [
+      2892.330322265625,
+      2883.175048828125,
+      777.0,
+      581.0
+    ],
+    "eye_mm": [
+      579.7115958834187,
+      -6.779305914028335,
+      325.9247030112407
+    ],
+    "world_to_camera_rotation": [
+      [
+        0.2647325098514557,
+        -0.84716796875,
+        0.46067678928375244
+      ],
+      [
+        0.39251893758773804,
+        0.5310208201408386,
+        0.7509632110595703
+      ],
+      [
+        -0.8808209896087646,
+        -0.017980005592107773,
+        0.4731079638004303
+      ]
+    ],
+    "results": {
+      "ref": {
+        "triangles": 375988,
+        "chamfer_mm": 0.5086166187903112,
+        "mesh_sha256": "167a5e9e38eb3d4a47769af60b18ee0823940c291aecfd919a0af8110ad75f60",
+        "image_sha256": "c38daceda28d7259e4215405a11f60d58f4d85aaf9f94246c36904a2cf937540",
+        "mask_iou": 0.9936927547155491
+      },
+      "old": {
+        "triangles": 365679,
+        "chamfer_mm": 0.4698507940142852,
+        "mesh_sha256": "95fd7fa3c1c2a7d0020213a2e9783916bcd951b39aed7a27a0ad2ed4ecb5ab65",
+        "image_sha256": "0834b3b094ba56ae5c1fa5527773084ee7d0b528d22b7f290f2223c8ae4d1ec4",
+        "mask_iou": 0.9908310625900415
+      },
+      "new": {
+        "triangles": 363448,
+        "chamfer_mm": 0.5015024900422866,
+        "mesh_sha256": "8e7def0a33f337f42c42cb0792f8d6fda1439ba8d886e268525463b02ed7cfc7",
+        "image_sha256": "39ddbe129e22a42582a4e33a3c01dc6c01aea5266d7ad47cf1fbc9df831363e8",
+        "mask_iou": 0.9904663380595955
+      }
+    },
+    "old": "v5old",
+    "new": "v5final",
+    "changed_pixels": 1376407,
+    "webp_sha256": "66e562734eddccb884bc8d186d8c856fbc26f3e03189b9f3833db0c2c8a4be9d"
+  },
+  {
+    "scene": "scan40",
+    "camera": 31,
+    "labels": [
+      "Input photo",
+      "Original 2DGS",
+      "Sprint baseline",
+      "Sprint optimized"
+    ],
+    "methods": [
+      "input",
+      "ref",
+      "old",
+      "new"
+    ],
+    "crop": [
+      520,
+      140,
+      1038,
+      432
+    ],
+    "image": "0031.png",
+    "size": [
+      1554,
+      1162
+    ],
+    "intrinsics": [
+      2892.330322265625,
+      2883.175048828125,
+      777.0,
+      581.0
+    ],
+    "eye_mm": [
+      483.17176391813734,
+      278.6093385592868,
+      315.34038473925597
+    ],
+    "world_to_camera_rotation": [
+      [
+        0.6832262277603149,
+        -0.6167831420898438,
+        0.39087140560150146
+      ],
+      [
+        0.11188425868749619,
+        0.6173926591873169,
+        0.7786579728126526
+      ],
+      [
+        -0.7215842604637146,
+        -0.488267183303833,
+        0.49082717299461365
+      ]
+    ],
+    "results": {
+      "ref": {
+        "triangles": 338063,
+        "chamfer_mm": 0.3634249524452601,
+        "mesh_sha256": "94061c14284c6e6adfb988d5ae85917e28bdb74233e00627fa515471818e7ad5",
+        "image_sha256": "f8eaeaea70814ad0c648306cf221f31b9fc79a8fb27fb499e88aeb77c92cba06",
+        "mask_iou": 0.9931297889938626
+      },
+      "old": {
+        "triangles": 318767,
+        "chamfer_mm": 0.39561971461664147,
+        "mesh_sha256": "b0d18f62a9598a7fcdbd8d9fb442d946d88d02fb29692b718eadbd84c28b521a",
+        "image_sha256": "267c6792ea63a7a177fdcaed22e0bd411331ac27679d3942821688a0a784d425",
+        "mask_iou": 0.9898188252463875
+      },
+      "new": {
+        "triangles": 318180,
+        "chamfer_mm": 0.3964008929896714,
+        "mesh_sha256": "b606731550f8b1bbb5631edcbebda05286286fd9591b93f6c4aa00a49012de66",
+        "image_sha256": "69b72ce5735a1149f645b9c352d78d1e85bdf5ebd83990e2a624f9f5363f1634",
+        "mask_iou": 0.9913635313250754
+      }
+    },
+    "old": "v5old",
+    "new": "v5final",
+    "changed_pixels": 1000082,
+    "webp_sha256": "e0c1c852e7fd1dd012f29dfbea7a75eb8c3fb66ef01a7989ea8255437d776c9d"
+  },
+  {
+    "scene": "scan65",
+    "camera": 23,
+    "labels": [
+      "Input photo",
+      "Original 2DGS",
+      "Sprint baseline",
+      "Sprint optimized"
+    ],
+    "methods": [
+      "input",
+      "ref",
+      "old",
+      "new"
+    ],
+    "crop": [
+      480,
+      467,
+      998,
+      759
+    ],
+    "image": "0023.png",
+    "size": [
+      1554,
+      1162
+    ],
+    "intrinsics": [
+      2892.33056640625,
+      2883.17529296875,
+      777.0,
+      581.0
+    ],
+    "eye_mm": [
+      579.7116925033662,
+      -6.7792827779100335,
+      325.9246156593466
+    ],
+    "world_to_camera_rotation": [
+      [
+        0.26473256945610046,
+        -0.84716796875,
+        0.46067678928375244
+      ],
+      [
+        0.3925189673900604,
+        0.5310208797454834,
+        0.7509631514549255
+      ],
+      [
+        -0.8808209300041199,
+        -0.017980020493268967,
+        0.4731079936027527
+      ]
+    ],
+    "results": {
+      "ref": {
+        "triangles": 350190,
+        "chamfer_mm": 0.8568103975505849,
+        "mesh_sha256": "b935078c089130aec889ef477c01284c1c978582ef67270c827455c0041cab97",
+        "image_sha256": "284f3072f28c078b31bfe73f3ec21e198fad09d6ad0f1dff267091314b9fe411",
+        "mask_iou": 0.9876221099276019
+      },
+      "old": {
+        "triangles": 320871,
+        "chamfer_mm": 0.5719014071087358,
+        "mesh_sha256": "f83b1f2532642d62d79404b61867b4f1a3dcf90482c044320ceeb59dc05e3f20",
+        "image_sha256": "ce87386dfca41061956c00b7c781373a0a9c9f9c6a667b4424579ad499b04ea6",
+        "mask_iou": 0.9847605042938976
+      },
+      "new": {
+        "triangles": 315901,
+        "chamfer_mm": 0.5948912268255511,
+        "mesh_sha256": "d692a655fad7b9fa5595ae36997a24a681656fd27a1fa7b029e95f3987f9ce81",
+        "image_sha256": "030f1def6d29d0591b60607ed7a3e2e2c71cdfc66623d470666d252463d7a61d",
+        "mask_iou": 0.9866220473429224
+      }
+    },
+    "old": "v5old",
+    "new": "v5final",
+    "changed_pixels": 587330,
+    "webp_sha256": "5fa865cc6512d578d310b01c126211ca1304f955ede0d2b04a560a9ec8f97aaa"
+  },
+  {
+    "scene": "scan83",
+    "camera": 23,
+    "labels": [
+      "Input photo",
+      "Original 2DGS",
+      "Sprint baseline",
+      "Sprint optimized"
+    ],
+    "methods": [
+      "input",
+      "ref",
+      "old",
+      "new"
+    ],
+    "crop": [
+      506,
+      191,
+      1024,
+      483
+    ],
+    "image": "0023.png",
+    "size": [
+      1554,
+      1162
+    ],
+    "intrinsics": [
+      2892.33056640625,
+      2883.17529296875,
+      777.0,
+      581.0
+    ],
+    "eye_mm": [
+      579.7115075637946,
+      -6.779282611341294,
+      325.924681054339
+    ],
+    "world_to_camera_rotation": [
+      [
+        0.2647325396537781,
+        -0.84716796875,
+        0.46067678928375244
+      ],
+      [
+        0.39251893758773804,
+        0.5310208797454834,
+        0.7509632110595703
+      ],
+      [
+        -0.8808209896087646,
+        -0.017980029806494713,
+        0.4731079638004303
+      ]
+    ],
+    "results": {
+      "ref": {
+        "triangles": 205024,
+        "chamfer_mm": 1.2755613687248517,
+        "mesh_sha256": "226c22dff9a27f16d58c78265d31597d28ad3a35ab3ea40a291856c396443ea8",
+        "image_sha256": "dcd755120d16272a2f4bd5540fa4479e3b422649d98f458fbcf60bb31828d9bd",
+        "mask_iou": 0.9657549586998979
+      },
+      "old": {
+        "triangles": 204659,
+        "chamfer_mm": 1.1159947879683447,
+        "mesh_sha256": "6d321fd61c229ddf741367998603068286cac31a21732c2e504c15a35bfdd3c4",
+        "image_sha256": "57c028b6b160382722d40cf741e491182db40226cce4f8375731d8a169040d5a",
+        "mask_iou": 0.9564391151318871
+      },
+      "new": {
+        "triangles": 204020,
+        "chamfer_mm": 1.085479462101303,
+        "mesh_sha256": "b3f6d74287e434db3a720a7923f6c2d0c160345be572ca987e27ddad3908282e",
+        "image_sha256": "fabb24a65fa650b759ceb39284ee38c9cda81e8f916330ce46089e5dee3989b8",
+        "mask_iou": 0.9555746007012076
+      }
+    },
+    "old": "v5old",
+    "new": "v5final",
+    "changed_pixels": 414940,
+    "webp_sha256": "cf16ef664821ed93061b0c529dd7352b850048a28d83b74ce97e42a4a3e00ab8"
+  },
+  {
+    "scene": "scan97",
+    "camera": 23,
+    "labels": [
+      "Input photo",
+      "Original 2DGS",
+      "Sprint baseline",
+      "Sprint optimized"
+    ],
+    "methods": [
+      "input",
+      "ref",
+      "old",
+      "new"
+    ],
+    "crop": [
+      620,
+      579,
+      1138,
+      871
+    ],
+    "image": "0023.png",
+    "size": [
+      1554,
+      1162
+    ],
+    "intrinsics": [
+      2892.33056640625,
+      2883.175048828125,
+      777.0,
+      581.0
+    ],
+    "eye_mm": [
+      579.7115404264672,
+      -6.779317638511969,
+      325.9247075118969
+    ],
+    "world_to_camera_rotation": [
+      [
+        0.2647325396537781,
+        -0.84716796875,
+        0.4606768488883972
+      ],
+      [
+        0.39251893758773804,
+        0.5310208797454834,
+        0.7509632110595703
+      ],
+      [
+        -0.8808209896087646,
+        -0.017980018630623817,
+        0.4731079638004303
+      ]
+    ],
+    "results": {
+      "ref": {
+        "triangles": 166691,
+        "chamfer_mm": 1.2025903466824226,
+        "mesh_sha256": "df70ee5acb55933d04cefdb653d1feb7d654644690897f622d049ba7b74840d4",
+        "image_sha256": "91dc3c3ff8228292f5fe85f78adf9e09988eb69418ab7bcb660460bc4cc95da5",
+        "mask_iou": 0.8936316662595991
+      },
+      "old": {
+        "triangles": 159760,
+        "chamfer_mm": 1.1174463115422926,
+        "mesh_sha256": "c7f3c2e55551102e8bb3c310d9e867fae28eefef669f53f27fa0464cce859897",
+        "image_sha256": "54e5a5624dcf03f5fd4fbee0b7e358edebeca8b88948847a73164093e67e5476",
+        "mask_iou": 0.8931838784164435
+      },
+      "new": {
+        "triangles": 162702,
+        "chamfer_mm": 1.1310063285416898,
+        "mesh_sha256": "6a499a652a81c5797e25ef85c9c99984a8eb292318a639033aef2ce1d49fbd9f",
+        "image_sha256": "8c47b4a3f008aba6ab0801df20601101354c04dabbdf1d8ccc39bf1c1c63a657",
+        "mask_iou": 0.8937264693647933
+      }
+    },
+    "old": "v5old",
+    "new": "v5final",
+    "changed_pixels": 807215,
+    "webp_sha256": "63c4909d0fbb4b185340c1468a9e14b49213bebdaf937a92ae8aaef4df6c71c7"
+  },
+  {
+    "scene": "scan105",
+    "camera": 23,
+    "labels": [
+      "Input photo",
+      "Original 2DGS",
+      "Sprint baseline",
+      "Sprint optimized"
+    ],
+    "methods": [
+      "input",
+      "ref",
+      "old",
+      "new"
+    ],
+    "crop": [
+      535,
+      208,
+      1053,
+      500
+    ],
+    "image": "0023.png",
+    "size": [
+      1554,
+      1162
+    ],
+    "intrinsics": [
+      2892.33056640625,
+      2883.17529296875,
+      777.0,
+      581.0
+    ],
+    "eye_mm": [
+      579.7114872236076,
+      -6.779297741003482,
+      325.92465555516156
+    ],
+    "world_to_camera_rotation": [
+      [
+        0.2647325098514557,
+        -0.8471680283546448,
+        0.46067675948143005
+      ],
+      [
+        0.3925189673900604,
+        0.5310208201408386,
+        0.7509632110595703
+      ],
+      [
+        -0.8808209896087646,
+        -0.017980000004172325,
+        0.4731079638004303
+      ]
+    ],
+    "results": {
+      "ref": {
+        "triangles": 215872,
+        "chamfer_mm": 0.6480329696952389,
+        "mesh_sha256": "77de88964540da0b1860377b5f61eee9b7b16ff3f4464831204001866ee5024b",
+        "image_sha256": "ab2c21c2285ed10ed9d4d6b4942ba99c51637942d9912fa515c8579aabb48921",
+        "mask_iou": 0.9839149261500847
+      },
+      "old": {
+        "triangles": 207703,
+        "chamfer_mm": 0.56162330013189,
+        "mesh_sha256": "9c57e1f7f292e91abe3379796c407a77925385368d8f8f0cbc9a8068decad2ba",
+        "image_sha256": "a7abb5095240bdc355844f01df68246178e34824e7372ec4bddd624278b498ee",
+        "mask_iou": 0.9794225516972298
+      },
+      "new": {
+        "triangles": 205996,
+        "chamfer_mm": 0.5521285608810541,
+        "mesh_sha256": "dcdfd5ef25d0955d845941d2b0a0ac054f4d119a52b1b179574f2d47aac2273d",
+        "image_sha256": "0d498cb90b44d590d8fec60b60a6911a6106882f131bde647b55671728b899a2",
+        "mask_iou": 0.9811726959130402
+      }
+    },
+    "old": "v5old",
+    "new": "v5final",
+    "changed_pixels": 695480,
+    "webp_sha256": "baef2d8c5962d3144eda0d5fe8224fbb4a05f1ecdabad0e265d9e8d74889f66f"
+  },
+  {
+    "scene": "scan110",
+    "camera": 31,
+    "labels": [
+      "Input photo",
+      "Original 2DGS",
+      "Sprint baseline",
+      "Sprint optimized"
+    ],
+    "methods": [
+      "input",
+      "ref",
+      "old",
+      "new"
+    ],
+    "crop": [
+      527,
+      754,
+      1045,
+      1046
+    ],
+    "image": "0031.png",
+    "size": [
+      1554,
+      1162
+    ],
+    "intrinsics": [
+      2892.330322265625,
+      2883.175048828125,
+      777.0,
+      581.0
+    ],
+    "eye_mm": [
+      483.17167866293266,
+      278.60926964780043,
+      315.34041883430126
+    ],
+    "world_to_camera_rotation": [
+      [
+        0.6832262277603149,
+        -0.6167832016944885,
+        0.39087140560150146
+      ],
+      [
+        0.11188425868749619,
+        0.6173925995826721,
+        0.7786579728126526
+      ],
+      [
+        -0.7215842604637146,
+        -0.488267183303833,
+        0.49082714319229126
+      ]
+    ],
+    "results": {
+      "ref": {
+        "triangles": 159353,
+        "chamfer_mm": 1.2679331107740452,
+        "mesh_sha256": "dae57bbe5a80b5c2a3f6f7e874836b2433735a256ec6af7ed83996bc169ed224",
+        "image_sha256": "80500dacb590871b0f8662d570e5332bb6c7dde9dd0f957f51e1a199ea94f2c7",
+        "mask_iou": 0.971113450853253
+      },
+      "old": {
+        "triangles": 155536,
+        "chamfer_mm": 0.6333054960341676,
+        "mesh_sha256": "66ec597287b461707edaa162f84a2699f1e029c099368116c6504458b1a21890",
+        "image_sha256": "97753afbab51a39047c995ec2352c54ee2756090a9539bf2dac0c2992343f958",
+        "mask_iou": 0.9759967437240122
+      },
+      "new": {
+        "triangles": 160979,
+        "chamfer_mm": 0.7419584009085958,
+        "mesh_sha256": "0cc50f18fe58000e0e9613ca25cf699b188949962b52758711d6a2b9559dcf6f",
+        "image_sha256": "359dfc19384da1d8ac113217a4dbb7cb09e86e8f7a3563ebeb207cd3899d95c7",
+        "mask_iou": 0.9758508988344927
+      }
+    },
+    "old": "v5old",
+    "new": "v5final",
+    "changed_pixels": 693956,
+    "webp_sha256": "6bf63461fb543c16c49036f81e5c2cd67e64f9193b70429432374391acf14a22"
+  }
+]

@@ -12,3 +12,23 @@ The InstantGS-derived source is distributed under the Apache License 2.0.
 Dear ImGui and Inter retain the licenses in viewer/third_party.
 External evaluation code, datasets, model weights and optional third-party
 extensions are governed by their respective owners' terms.
+
+Sprint adds a GGGS refinement stage based on Grounding Gaussian Splatting
+Geometry with Stochastic Solids by Baowen Zhang, Chenxing Jiang, Heng Li,
+Shaojie Shen and Ping Tan.
+https://github.com/HKUST-SAIL/Gaussian-Splatting-with-Stochastic-Solids/tree/23b418c2f0f19b30b251acad6fe13445dae968c7
+
+The GGGS integration under refinement/, including its rasterizer modifications
+and the generated GGGS code, is subject to the Gaussian-Splatting License
+in refinement/LICENSE.md. Use is limited to non-commercial research and
+evaluation under those terms. Keep upstream notices with derivative works.
+The root Apache license covers the InstantGS-derived core.
+
+Copyright (C) 2023, Inria
+GRAPHDECO research group, https://team.inria.fr/graphdeco
+All rights reserved.
+For inquiries contact george.drettakis@inria.fr
+
+The original 2DGS evaluator and GGGS repository are external checkouts.
+The DTU photos in the comparison sheets are attributed to the DTU MVS
+dataset by Jensen et al. and remain subject to the dataset terms.

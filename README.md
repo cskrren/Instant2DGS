@@ -1,194 +1,141 @@
-# Instant2DGS
+# Instant2DGS · Sprint
 
-Train oriented 2D Gaussian disks from posed photographs. Render new views, export an editable surfel PLY, or reconstruct a colored triangle mesh on CUDA.
+Reconstruct a triangle mesh from calibrated DTU images on one GPU. Sprint initializes 2D Gaussian disks with [InstantGS](https://github.com/jonggul2/InstantGS), refines their geometry with [GGGS](https://github.com/HKUST-SAIL/Gaussian-Splatting-with-Stochastic-Solids), then fuses continuous median depth maps into a CUDA TSDF. The three stages share GPU memory. No intermediate PLY is needed.
 
-[Quick start](#quick-start) · [Results](#results) · [Evaluation protocol](benchmarks/README.md) · [Mesh settings](#mesh-settings) · [Tests](#tests)
+[Quick start](#quick-start) · [DTU scores](#dtu-results) · [Seven matched views](benchmarks/results/README.md#matched-views) · [Reproduction](benchmarks/README.md) · [V6 diagnostics](benchmarks/results/README.md#v6-diagnostics) · [Licenses](#licenses-and-citation)
 
-Instant2DGS is an independent adaptation of [InstantGS](https://github.com/jonggul2/InstantGS/tree/e2a14b9df502f1dc5222d28f2b1e26707de389a2) using the disk representation from [2D Gaussian Splatting](https://surfsplatting.github.io/). Each scene is optimized separately. The fast training loop uses photometric supervision. The original 2DGS distortion and normal losses are absent from this loop, which matters for geometric accuracy.
+**0.5955 mm mean Chamfer on 15 DTU scans** · **1.158 s mean algorithm time** · **29.31 ms for mesh extraction** on shared NVIDIA L20D GPUs. The timing excludes setup, loading, saving and evaluation. See [how we measured it](#timing).
 
-## Results
+[![Scan 65. The Sprint reconstructions retain the eye socket with fewer small ridges.](assets/scan65.webp)](assets/scan65.webp)
 
-[All matched views](benchmarks/results/README.md) · [Reproduction commands](benchmarks/README.md) · [Original 2DGS revision](https://github.com/hbb1/2d-gaussian-splatting/tree/f3e3b9fa67bbd1c75e05167ff37391d8dab2a678)
+*Scan 65, camera 23.* From left to right, the input photograph, original 2DGS, Sprint baseline and Sprint optimized. The lower row shows the same crop at native resolution.
 
-**Default improves PSNR on eight of nine Mip-NeRF 360 scenes.** Quality improves PSNR on all nine, using more disks. Original 2DGS produces substantially more accurate surfaces on DTU.
+**Both Sprint versions include 800 GGGS updates.** The baseline (`v5old`) reproduces Sprint V4. The optimized version (`v5final`) uses a smaller sort buffer, a specialized backward kernel for frozen appearance and parallel rendering for mesh extraction. It is the V6 default. Both use the same 2D initialization schedule, depth estimator and TSDF resolution.
 
-These are measurements from our own runs. Each scene has equal weight. Training times cover the optimization loop on shared NVIDIA L20D GPUs. Load varied across runs, so the times are unsuitable for a fixed speedup claim. See [timing boundaries](benchmarks/README.md#timing). The main comparisons cover Mip-NeRF 360 and DTU. The supplementary Truck and Train results cover RGB only. We did not evaluate Tanks and Temples F1 or NeRF Synthetic.
+## DTU results
 
-### Mip-NeRF 360 · novel views
+We used the [original 2DGS protocol](https://github.com/hbb1/2d-gaussian-splatting/tree/f3e3b9fa67bbd1c75e05167ff37391d8dab2a678/scripts/eval_dtu) and [DTU reference scans](https://roboimagedata.compute.dtu.dk/?page_id=36). Scores are measured on the same 15 scenes, weighted equally. All distances are in millimeters. Lower is better.
 
-All nine scenes, 246 held-out images. Ground truth was pixel-identical across the three exports. We used the same PSNR (dB), SSIM and LPIPS-VGG scorer for each method.
+| Method | Mesh → scan ↓ | Scan → mesh ↓ | Chamfer ↓ |
+| --- | ---: | ---: | ---: |
+| Original 2DGS · 30,000 steps | 0.6992 | 0.8122 | 0.7557 |
+| Sprint baseline · `v5old` | 0.5647 | 0.6072 | 0.5860 |
+| **Sprint optimized · `v5final`** | **0.5859** | **0.6052** | **0.5955** |
 
-| Method | PSNR ↑ | SSIM ↑ | LPIPS ↓ | Train (s) ↓ | Disks |
-|---|---:|---:|---:|---:|---:|
-| Original 2DGS · 30k | 26.83 | 0.7968 | 0.2520 | 2,853.10 | 2.01M |
-| Instant2DGS Default · 1k | 27.22 | 0.8098 | 0.2286 | **2.89** | 1.37M |
-| Instant2DGS Quality · 1.6k | **28.19** | **0.8280** | **0.1998** | 11.94 | 3.35M |
-
-[Scene scores](benchmarks/results/mip360.csv) · [Every test view](benchmarks/results/per_view.csv) · [Training times and disk counts](benchmarks/results/mip360_training.csv)
+Sprint optimized reduced mean Chamfer by **21.2%** relative to our reproduction of original 2DGS and improved 14 of 15 scans. Scan 40 is the exception. The 174 additional V6 mesh scores are [diagnostics](benchmarks/results/README.md#v6-diagnostics) and are excluded from this table.
 
 <details>
-<summary>PSNR by scene · click a scene to see the matched view</summary>
+<summary>Chamfer by scan · click a linked scan to inspect its reconstruction</summary>
 
-| Scene | Original 2DGS | Default | Quality |
-|---|---:|---:|---:|
-| [Bicycle](assets/bicycle.webp) | 24.73 | 24.86 | 25.70 |
-| [Flowers](assets/flowers.webp) | 21.09 | 21.75 | 22.44 |
-| [Garden](assets/garden.webp) | 26.68 | 26.96 | 27.95 |
-| [Stump](assets/stump.webp) | 26.17 | 26.81 | 27.24 |
-| [Treehill](assets/treehill.webp) | 22.37 | 23.25 | 23.49 |
-| [Room](assets/room.webp) | 30.79 | 31.10 | 32.41 |
-| [Counter](assets/counter.webp) | 28.08 | 28.49 | 29.63 |
-| [Kitchen](assets/kitchen.webp) | 30.31 | 30.86 | 32.17 |
-| [Bonsai](assets/bonsai.webp) | 31.27 | 30.89 | 32.70 |
+| Scan | Original 2DGS | Sprint baseline | Sprint optimized |
+| --- | ---: | ---: | ---: |
+| [24](assets/scan24.webp) | 0.5086 | 0.4699 | 0.5015 |
+| 37 | 0.7996 | 0.6688 | 0.6913 |
+| [40](assets/scan40.webp) | 0.3634 | 0.3956 | 0.3964 |
+| 55 | 0.4344 | 0.3347 | 0.3451 |
+| 63 | 0.9171 | 0.7907 | 0.7794 |
+| [65](assets/scan65.webp) | 0.8568 | 0.5719 | 0.5949 |
+| 69 | 0.8199 | 0.5084 | 0.5134 |
+| [83](assets/scan83.webp) | 1.2756 | 1.1160 | 1.0855 |
+| [97](assets/scan97.webp) | 1.2026 | 1.1174 | 1.1310 |
+| [105](assets/scan105.webp) | 0.6480 | 0.5616 | 0.5521 |
+| 106 | 0.6693 | 0.5094 | 0.4933 |
+| [110](assets/scan110.webp) | 1.2679 | 0.6333 | 0.7420 |
+| 114 | 0.4322 | 0.3196 | 0.3182 |
+| 118 | 0.6610 | 0.3949 | 0.4018 |
+| 122 | 0.4789 | 0.3972 | 0.3873 |
 
 </details>
 
-**Bicycle** · Ground truth | Original 2DGS | Default | Quality
+[Per-scan distances](benchmarks/results/dtu.csv) · [Times and disk counts](benchmarks/results/dtu_timings.csv) · [Complete gallery](benchmarks/results/README.md)
 
-[![Bicycle, full frames above the matching center crops](assets/bicycle.webp)](assets/bicycle.webp)
+### Where the difference is visible
 
-**Bonsai** · Ground truth | Original 2DGS | Default | Quality
+[![Scan 110, camera 31. The Sprint meshes recover a continuous surface across the crossed legs.](assets/scan110.webp)](assets/scan110.webp)
 
-[![Bonsai, full frames above the matching center crops](assets/bonsai.webp)](assets/bonsai.webp)
+**Scan 110** · The crossed legs are more complete in both Sprint runs. Fine detail on the reflective surface remains difficult. Sprint optimized scores 0.742 mm, compared with 1.268 mm for original 2DGS and 0.633 mm for the Sprint baseline.
 
-Both sheets show the first held-out view above a 512 × 256 center crop at native resolution. Bonsai is the exception for Default, which trails the original by 0.38 dB. Click a sheet for the full-size comparison.
+[![Scan 40, camera 31. Original 2DGS preserves a sharper edge below the lintel.](assets/scan40.webp)](assets/scan40.webp)
 
-### CUDA mesh time
+**Scan 40** · Original 2DGS preserves a sharper edge under the lintel. Its Chamfer is 0.363 mm versus 0.396 mm for the optimized version. Other failure cases include the [metal lid in Scan 97](assets/scan97.webp) and [a hole at the nose in Scan 105](assets/scan105.webp). The previews use the scored meshes with identical cameras, flat normals and no smoothing.
 
-With the Default checkpoints and [preset B](#mesh-settings), rendering all training views, fusing the TSDF and generating triangles took **54.09 ms** on average when GPUs were idle at launch. The same computation averaged **124.35 ms** in the shared run. Each value is the mean of nine per-scene medians. We exclude data loading, setup, packing, final host transfer and writing. These timings use the general-purpose grid and measure speed only.
+### Timing
 
-[Idle at launch · 24 repeats](benchmarks/results/mesh_idle.csv) · [Shared · 12 repeats](benchmarks/results/mesh.csv) · [All 324 runs](benchmarks/results/mesh_runs.csv)
+| Stage | [Sprint baseline](benchmarks/results/baseline_timings.csv) | [Sprint optimized](benchmarks/results/dtu_timings.csv) |
+| --- | ---: | ---: |
+| 2D initialization · 640 schedule | 598.52 ms | 590.75 ms |
+| GGGS refinement · 800 updates | 593.49 ms | 536.88 ms |
+| Copy refined geometry back to disks | 1.24 ms | 1.24 ms |
+| Render, mask, fuse and extract triangles | 59.71 ms | 29.31 ms |
+| **Algorithm total** | **1.253 s** | **1.158 s** |
 
-### DTU · surface reconstruction
+These are independent runs on shared L20D GPUs, one GPU per scene. For the optimized run, 14 scenes started at 98–100% GPU utilization and one at 0%. Each total combines one initialization, the median of three reset refinements, the parameter copy and the median of warmed mesh runs (five for the baseline, 16 for the optimized version). It excludes SfM, data preparation, compilation, CUDA graph capture, warmup, mesh packing, final host transfer, file I/O, component filtering and scoring.
 
-**All 15 DTU scans**. Distances are in millimeters. Lower is better. Accuracy measures mesh-to-scan distance and completeness measures scan-to-mesh distance. Chamfer averages both. We applied the original 2DGS mask culling and DTU evaluator to each reconstruction.
+In [separate paired measurements](benchmarks/results/README.md#paired-timings), the 800-step refinement went from 595.48 to 555.43 ms. On identical refined models, mesh extraction went from 57.33 to 29.31 ms. We verified identical RGB bytes, depth bits, vertices, colors and oriented faces across 855 views, allowing face rows to be written in a different order.
 
-| Method | Accuracy ↓ | Completeness ↓ | Chamfer ↓ |
-|---|---:|---:|---:|
-| Original 2DGS · 30k + Open3D | 0.699 | 0.812 | 0.756 |
-| Instant2DGS · 1k + Open3D | 2.017 | 1.712 | 1.865 |
-| Instant2DGS · 1k + CUDA | 1.939 | 1.726 | 1.833 |
+### Accuracy and repeatability
 
-[Per-scan distances](benchmarks/results/dtu.csv) · [Training and mesh times](benchmarks/results/dtu_timings.csv) · [CUDA repeats](benchmarks/results/dtu_runs.csv) · [DTU settings](benchmarks/README.md#dtu)
+In independent runs the optimized version had lower error on six scans and higher error on nine. Mean Chamfer increased by 0.0096 mm (1.6%) compared with the Sprint baseline. Scans 110 and 24 accounted for 97.7% of the net increase. Their historical initializations were unavailable for replay.
 
-The two Instant2DGS extractors use the **same median depth maps** and a voxel size of 0.004 in normalized coordinates. Switching from Open3D to CUDA lowered mean Chamfer by 0.032 mm. The CUDA result remains 1.077 mm above original 2DGS. The choice of extractor alone explains little of that gap. The training budget, supervision and renderer also differ.
-
-The mean training loop took 1,322.72 s for original 2DGS and 1.14 s for Default. CUDA extraction averaged 22.28 ms across scan medians with the DTU-specific 512³ grid and masks.
-
-<details>
-<summary>Chamfer by scan · click a scan to see its mesh</summary>
-
-| Scan | 2DGS + Open3D | Instant2DGS + Open3D | Instant2DGS + CUDA |
-|---|---:|---:|---:|
-| [24](assets/scan24.webp) | 0.509 | 1.762 | 1.705 |
-| [37](assets/scan37.webp) | 0.800 | 2.388 | 2.361 |
-| [40](assets/scan40.webp) | 0.363 | 1.904 | 1.881 |
-| [55](assets/scan55.webp) | 0.434 | 1.572 | 1.535 |
-| [63](assets/scan63.webp) | 0.917 | 2.489 | 2.433 |
-| [65](assets/scan65.webp) | 0.857 | 2.002 | 2.000 |
-| [69](assets/scan69.webp) | 0.820 | 1.620 | 1.592 |
-| [83](assets/scan83.webp) | 1.276 | 1.619 | 1.561 |
-| [97](assets/scan97.webp) | 1.203 | 2.005 | 1.966 |
-| [105](assets/scan105.webp) | 0.648 | 1.542 | 1.529 |
-| [106](assets/scan106.webp) | 0.669 | 1.524 | 1.475 |
-| [110](assets/scan110.webp) | 1.268 | 2.899 | 2.891 |
-| [114](assets/scan114.webp) | 0.432 | 1.763 | 1.755 |
-| [118](assets/scan118.webp) | 0.661 | 1.481 | 1.443 |
-| [122](assets/scan122.webp) | 0.479 | 1.404 | 1.362 |
-
-</details>
-
-**Scan 24** · Original 2DGS + Open3D | Instant2DGS + Open3D | Instant2DGS + CUDA
-
-[![The two fast reconstructions lose parts of the roof on Scan 24](assets/scan24.webp)](assets/scan24.webp)
-
-**Scan 105** · Original 2DGS + Open3D | Instant2DGS + Open3D | Instant2DGS + CUDA
-
-[![Scan 105 shows rougher facial and body surfaces in both fast reconstructions](assets/scan105.webp)](assets/scan105.webp)
-
-Each image shows the scored triangles from camera 23 with identical lighting and no smoothing. Both fast reconstructions lose roof surfaces on Scan 24 and show rougher facial detail on Scan 105.
-
-### Tanks and Temples · supplementary RGB
-
-PSNR (dB) on 70 held-out cameras from the Truck and Train subset distributed with 3DGS. This separate test uses the RGB split. The six-scene 2DGS geometry benchmark needs aligned scan data and trajectories that were unavailable here.
-
-| Scene | Original 2DGS | Default | Quality |
-|---|---:|---:|---:|
-| [Truck](assets/truck.webp) | 25.11 | 25.05 | 26.12 |
-| [Train](assets/train.webp) | 21.19 | 21.47 | 22.83 |
-
-[PSNR, SSIM and LPIPS](benchmarks/results/tnt_rgb.csv) · [Every test view](benchmarks/results/tnt_per_view.csv) · [Training times](benchmarks/results/tnt_training.csv) · [RGB protocol](benchmarks/README.md#supplementary-truck-and-train)
-
-**Truck** · Ground truth | Original 2DGS | Default | Quality
-
-[![Truck, first held-out frame and the corresponding center crop](assets/truck.webp)](assets/truck.webp)
+With initialization shared within each group, the [V6 ablation](benchmarks/results/v6/summary.csv) measured a change of −0.00123 mm, with a 95% paired bootstrap interval of [−0.00651, +0.00490] mm. The experiment did not establish a consistent accuracy change. With fixed accumulation order, adjusting sort capacity preserved geometry bit for bit on all 15 scans. The specialized backward kernel changed the final geometry on nine. Floating-point differences can accumulate over 800 updates.
 
 ## Quick start
 
-Use x86-64 Linux, an NVIDIA GPU with compute capability 8.0 or newer, and a driver compatible with CUDA 12.9. Keep this environment separate from InstantGS because the native module names overlap. Run scripts **from the repository root** with one visible GPU per process.
+Use x86-64 Linux, one visible NVIDIA GPU (compute capability 8.0 or newer), a CUDA 12.9 toolchain and a compatible driver. The build reads a pinned external GGGS checkout, generates modified kernels in a scratch directory and tests them before installation. The GGGS stage has [non-commercial research and evaluation terms](refinement/LICENSE.md).
 
 ```bash
 git clone https://github.com/cskrren/Instant2DGS.git
 cd Instant2DGS
+git clone https://github.com/HKUST-SAIL/Gaussian-Splatting-with-Stochastic-Solids.git refinement/official
+git -C refinement/official checkout 23b418c2f0f19b30b251acad6fe13445dae968c7
+
 conda env create -f environment.yml
 conda activate instant2dgs
+python -m pip install -r benchmarks/requirements.txt
 export CUDA_VISIBLE_DEVICES=0
 python setup.py build_ext --inplace
+bash refinement/build.sh
 ```
 
-The default build is headless. It requires CUDA with nvcc, a compatible C++17 compiler, PyTorch, Ninja, NumPy, Pillow, libjpeg-turbo and libdeflate. Set `MAX_JOBS=4` on hosts with limited build memory. The mesh kernels compile into `~/.cache/instant2dgs` on first use. Set `INSTANTGS_MESH_CACHE` to relocate them.
-
-The decoder uses `/dev/shm`. Allow at least `3 × width × height × image count` bytes per active scene at the decoded resolution. Increase the shared memory allocation when running inside a container.
-
-### Train, render and extract
-
-Use an undistorted COLMAP scene with `sparse/0/{cameras,images,points3D}.bin` and a flat image folder. Supported camera models are `PINHOLE` and `SIMPLE_PINHOLE`. The example uses [Mip-NeRF 360](https://jonbarron.info/mipnerf360/) Bonsai.
+Place the [preprocessed DTU data](https://huggingface.co/datasets/Y1ue/DTU/tree/b55d5bdb570f6780183afd33b89366c8faaeb500/DTU) under `data/DTU`, or export `DTU` to point at its parent directory containing `scan24/`, `scan37/`, etc. Use the original RGBA PNGs, COLMAP files, cameras and masks. See [input layout and scoring](benchmarks/README.md#data) for exact paths. For containers, allocate enough `/dev/shm` for decoded RGB images.
 
 ```bash
-python train.py -s data/mipnerf360/bonsai -i images_2 -m output/bonsai \
-  --eval --iterations 1000 --compact_box_mult 0.25 --lambda_dssim 0.65
-python render.py -m output/bonsai
-python mesh_2d.py -m output/bonsai -o output/bonsai/mesh.ply --warmup 3 --repeat 12
+./sprint scan24 --check-data
+./sprint scan24
 ```
 
-- `--eval` holds out every eighth view. Omit it to fit all cameras for reconstruction, then use `python render.py -m output/bonsai --render_train --skip_test` to inspect training views. Use `-i images` for a regular COLMAP scene.
-- `render.py` saves PNGs under `test/ours_1000/` and writes `results.json`. LPIPS needs network access for the first download or a populated PyTorch cache. Pass `--skip_metrics` for offline rendering.
-- Add `--mesh` to training to extract directly from GPU memory. The standalone command needs the original image headers and camera metadata. Use a new output filename each time.
-- The compact checkpoint stores two tangent scales and quantized spherical harmonics. Expand it for tools expecting a standard degree-3 2DGS float PLY with the command below.
+The second command runs the full reconstruction and assigns a fresh tag. If both reference data and the 2DGS evaluator are present it also scores the result. Set `EVAL=1` to require scoring or `EVAL=0` to skip it. Specify your own unused tag with `./sprint scan24 demo`. For that example, outputs under `output/sprint/` include
+
+| File | Contents |
+| --- | --- |
+| `meshes/scan24/demo800_half.ply` | Colored CUDA mesh before evaluation filtering |
+| `fits/scan24/demo/point_cloud/iteration_800/point_cloud.ply` | Refined GGGS model |
+| `fits/scan24/demo/disks/point_cloud/iteration_640/point_cloud.ply` | Refined geometry exported to two-scale disks |
+| `fits/scan24/demo/live.json` | Stage timings, kernel settings and mesh counts |
+| `scores/demo800_half/scan24/results.json` | Directional distances and Chamfer when scored |
+
+Use `SPRINT_OUT` to relocate outputs. Each run uses fresh paths to prevent overwrites.
+
+### Controls
 
 ```bash
-python export_2dgs.py output/bonsai/point_cloud/iteration_1000/point_cloud.ply \
-  output/bonsai/surfels.ply
+# Keep the faster sort and mesh path, use the earlier backward kernel
+GG_FROZEN=0 GG_AUTO_SORT=1 ./sprint scan24
+
+# Time the pipeline without writing weights or meshes
+NO_SAVE=1 REPS=3 MESH_REPS=16 MESH_WARMUP=2 ./sprint scan65
+
+# Bound the number of concurrent rendering streams
+GG_LANES=3 ./sprint scan105
+
+# Check the published results with the Python standard library
+python tests/check_results.py
 ```
 
-### Mesh settings
+The default freezes appearance and skips unused appearance gradient writes. `GG_FROZEN=0` keeps appearance frozen but uses the earlier gradient implementation. It adds about 29 ms in the paired test. GPU atomics can still vary between runs. See [benchmark and diagnostic commands](benchmarks/README.md) for full reproduction.
 
-| Preset | Grid | TSDF truncation in voxels |
-|---|---:|---:|
-| A | 384³ | 5 |
-| **B · default** | **768³** | **8** |
-| C | 1024³ | 5 |
-| D | 1024³ | 40/3 |
+## Licenses and citation
 
-Use `--preset`, `--resolution`, `--trunc-voxels` and `--depth median|expected` to override the defaults. Training uses `--mesh_preset`, `--mesh_resolution`, `--mesh_trunc_voxels` and `--mesh_depth`. Use `--center X Y Z --extent L --max-depth Z` for explicit scene bounds. `--views 0` keeps all training cameras. All selected cameras must have equal resolution.
+The InstantGS-derived core uses the [Apache 2.0 license](LICENSE). The GGGS integration under `refinement/` and the generated GGGS code use the [Gaussian-Splatting License](refinement/LICENSE.md), which limits use to non-commercial research and evaluation. See [NOTICE](NOTICE) for attribution. External datasets and evaluation tools retain their respective terms.
 
-The median path renders RGB and camera Z directly in the 4×4 subtile blending kernel. Three streams overlap independent views while preserving each pixel's depth order. For each pixel, the last contributing disk with incoming transmittance above 0.5 supplies depth. CUDA marks visible blocks, bounds work with per-view depth ranges, fuses TSDF and extracts a Surface Nets mesh. Grid storage still scales cubically. Surfaces can be open or disconnected, especially in weakly observed regions.
-
-- Use `--lanes 0` for synchronous rendering or `--patch 16` / `--patch 32` to select the depth range tile size.
-- Use `--backend dense` to check the accelerated block selection or `--backend open3d` for CPU fusion with Open3D installed.
-- The JSON beside the mesh reports `medians.algorithm_s` for rendering through GPU triangle generation. Model loading, setup, packing, final host transfer and saving are separate. `elapsed_s` includes warmups and repeats.
-- Optional [geometry refinement](geometry_2d.py) and `--renderer reference` require the [external surfel rasterizer](https://github.com/hbb1/diff-surfel-rasterization/tree/e0ed0207b3e0669960cfad70852200a4a5847f61). Neither is used for the fast training results.
-
-## Tests
-
-```bash
-python tests/check_results.py           # verify released metrics and previews
-bash tests/run.sh                       # CPU geometry, derivatives, PLY and options
-bash tests/run.sh output/bonsai         # also CUDA fusion, tile pairs and queued mesh output
-```
-
-The optional Vulkan viewer uses the same disk rasterizer. In a clean environment install GLFW, Vulkan headers and loader, and glslang, then run `INSTANT2DGS_VIEWER=1 python -m pip install --no-build-isolation .` and `instantgs-viewer -m output/bonsai`. A graphical session is required.
-
-## Acknowledgments and license
-
-Please cite [InstantGS](https://arxiv.org/abs/2612.29510) and [2D Gaussian Splatting for Geometrically Accurate Radiance Fields](https://arxiv.org/abs/2403.17888). See [CITATION.cff](CITATION.cff), [LICENSE](LICENSE) and [NOTICE](NOTICE). This repository contains no datasets or pretrained checkpoints. External evaluation tools, datasets and optional dependencies retain their own terms.
+Please cite [InstantGS](https://github.com/jonggul2/InstantGS), [2D Gaussian Splatting](https://surfsplatting.github.io/) and [Grounding Gaussian Splatting Geometry with Stochastic Solids](https://baowenz.github.io/geometry_grounded_gaussian_splatting/). See [CITATION.cff](CITATION.cff).

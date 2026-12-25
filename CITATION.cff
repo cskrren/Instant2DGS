@@ -1,11 +1,11 @@
 cff-version: 1.2.0
-message: "Please cite InstantGS and 2D Gaussian Splatting as well as this implementation."
+message: "Please cite InstantGS, 2D Gaussian Splatting and GGGS as well as this implementation."
 title: "Instant2DGS"
 type: software
 authors:
   - name: "Instant2DGS contributors"
 repository-code: "https://github.com/cskrren/Instant2DGS"
-license: Apache-2.0
+license-url: "https://github.com/cskrren/Instant2DGS/blob/main/NOTICE"
 references:
   - type: article
     url: "https://arxiv.org/abs/2612.29510"
@@ -31,3 +31,18 @@ references:
       - family-names: Gao
         given-names: Shenghua
     year: 2024
+  - type: conference-paper
+    url: "https://github.com/HKUST-SAIL/Gaussian-Splatting-with-Stochastic-Solids"
+    title: "Grounding Gaussian Splatting Geometry with Stochastic Solids"
+    authors:
+      - family-names: Zhang
+        given-names: Baowen
+      - family-names: Jiang
+        given-names: Chenxing
+      - family-names: Li
+        given-names: Heng
+      - family-names: Shen
+        given-names: Shaojie
+      - family-names: Tan
+        given-names: Ping
+    year: 2026

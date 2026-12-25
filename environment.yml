@@ -16,7 +16,7 @@ dependencies:
   - cuda-cudart-dev
   - cuda-cccl
   - pytorch=2.8.0=cuda129*
-  - pillow>=10
-  - numpy
+  - pillow>=10.1
+  - numpy>=1.24,<2
   - libdeflate
   - libjpeg-turbo

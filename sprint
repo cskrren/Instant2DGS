@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -eo pipefail
+source "$(dirname "$0")/refinement/env.sh"
+exec python3 -u launch.py "$@"

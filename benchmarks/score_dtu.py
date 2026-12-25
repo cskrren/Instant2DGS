@@ -1,5 +1,6 @@
 """Call the original 2DGS mask culling and DTU evaluator with reproducible sampling."""
 import argparse
+import hashlib
 import json
 import math
 import multiprocessing as mp
@@ -92,6 +93,13 @@ def score(args):
     mean = (values["mean_d2s"] + values["mean_s2d"]) / 2
     if not math.isfinite(mean) or not math.isclose(mean, values["overall"]):
         raise ValueError("Invalid Chamfer distance")
+    manifest = dict(dataset="dtu", scene=scene.name, raw=args.raw, seed=args.seed, jobs=args.jobs,
+                    mesh=str(args.mesh.absolute()), fast_dilation=True,
+                    script_sha256={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                                   for p in scripts.glob("*.py")})
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    score_record = dict(dataset="dtu", scene=scene.name, metrics=values)
+    (out / "score.json").write_text(json.dumps(score_record, allow_nan=False) + "\n")
     print(values)
 
 
