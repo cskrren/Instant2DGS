@@ -8,24 +8,101 @@ Instant2DGS is an independent adaptation of [InstantGS](https://github.com/jongg
 
 ## Results
 
-### DTU geometry
+[All matched views](benchmarks/results/README.md) · [Reproduction commands](benchmarks/README.md) · [Original 2DGS revision](https://github.com/hbb1/2d-gaussian-splatting/tree/f3e3b9fa67bbd1c75e05167ff37391d8dab2a678)
 
-**Scan24** · Original 2DGS + Open3D | Instant2DGS + Open3D | Instant2DGS + CUDA
+**View synthesis and surface quality tell different stories.** Default beats the original 2DGS run on PSNR in eight of nine scenes. Quality improves PSNR on all nine, using more disks. Original 2DGS produces substantially more accurate surfaces on DTU.
 
-[![Identical camera and lighting on Scan24. The fast reconstructions have holes on the roof and rougher walls.](assets/scan24.webp)](assets/scan24.webp)
+These are measurements from our own runs. Each scene has equal weight. Training times cover the optimization loop on shared NVIDIA L20D GPUs. Load varied across runs, so the times are unsuitable for a fixed speedup claim. See [timing boundaries](benchmarks/README.md#timing). The comparisons cover Mip-NeRF 360 and DTU. We did not evaluate Tanks and Temples F1 or NeRF Synthetic.
 
-The same RGB-D maps feed both Instant2DGS extractors. On Scan24, the roof loses detail with either extractor. The 30,000-step original retains much more of the roof surface.
+### Mip-NeRF 360 · novel views
 
-| Scan | Original 2DGS · 30k | Instant2DGS · 1k · Open3D | Instant2DGS · 1k · CUDA |
+All nine scenes, 246 held-out images. Ground truth was pixel-identical across the three exports. We used the same PSNR (dB), SSIM and LPIPS-VGG scorer for each method.
+
+| Method | PSNR ↑ | SSIM ↑ | LPIPS ↓ | Train (s) ↓ | Disks |
+|---|---:|---:|---:|---:|---:|
+| Original 2DGS · 30k | 26.83 | 0.7968 | 0.2520 | 2,853.10 | 2.01M |
+| Instant2DGS Default · 1k | 27.22 | 0.8098 | 0.2286 | **2.89** | 1.37M |
+| Instant2DGS Quality · 1.6k | **28.19** | **0.8280** | **0.1998** | 11.94 | 3.35M |
+
+[Scene scores](benchmarks/results/mip360.csv) · [Every test view](benchmarks/results/per_view.csv) · [Training times and disk counts](benchmarks/results/mip360_training.csv)
+
+<details>
+<summary>PSNR by scene · click a scene to see the matched view</summary>
+
+| Scene | Original 2DGS | Default | Quality |
 |---|---:|---:|---:|
-| 24 | 0.509 | 1.762 | 1.705 |
-| 65 | 0.857 | 2.002 | 2.000 |
+| [Bicycle](assets/bicycle.webp) | 24.73 | 24.86 | 25.70 |
+| [Flowers](assets/flowers.webp) | 21.09 | 21.75 | 22.44 |
+| [Garden](assets/garden.webp) | 26.68 | 26.96 | 27.95 |
+| [Stump](assets/stump.webp) | 26.17 | 26.81 | 27.24 |
+| [Treehill](assets/treehill.webp) | 22.37 | 23.25 | 23.49 |
+| [Room](assets/room.webp) | 30.79 | 31.10 | 32.41 |
+| [Counter](assets/counter.webp) | 28.08 | 28.49 | 29.63 |
+| [Kitchen](assets/kitchen.webp) | 30.31 | 30.86 | 32.17 |
+| [Bonsai](assets/bonsai.webp) | 31.27 | 30.89 | 32.70 |
 
-Measured Chamfer distance in millimeters, lower is better. These are per-scene reproductions. See [the protocol](benchmarks/README.md#dtu) for camera normalization, masking, voxel size, extraction and the external 2DGS evaluator.
+</details>
+
+**Bicycle** · Ground truth | Original 2DGS | Default | Quality
+
+[![Bicycle, full frames above the matching center crops](assets/bicycle.webp)](assets/bicycle.webp)
+
+**Bonsai** · Ground truth | Original 2DGS | Default | Quality
+
+[![Bonsai, full frames above the matching center crops](assets/bonsai.webp)](assets/bonsai.webp)
+
+Both sheets show the first held-out view above a 512 × 256 center crop at native resolution. Bonsai is the exception for Default, which trails the original by 0.38 dB. Click a sheet for the full-size comparison.
+
+### CUDA mesh time
+
+With the Default checkpoints and [preset B](#mesh-settings), rendering all training views, fusing the TSDF and generating triangles took **54.09 ms** on average when GPUs were idle at launch. The same computation averaged **124.35 ms** in the shared run. Each value is the mean of nine per-scene medians. We exclude data loading, setup, packing, final host transfer and writing. These timings use the general-purpose grid and measure speed only.
+
+[Idle at launch · 24 repeats](benchmarks/results/mesh_idle.csv) · [Shared · 12 repeats](benchmarks/results/mesh.csv) · [All 324 runs](benchmarks/results/mesh_runs.csv)
+
+### DTU · surface reconstruction
+
+**Interim subset of 7 out of 15 DTU scans**. Distances are in millimeters, lower is better. Accuracy measures mesh-to-scan distance and completeness measures scan-to-mesh distance. Chamfer averages both. We applied the original 2DGS mask culling and DTU evaluator to each reconstruction.
+
+| Method | Accuracy ↓ | Completeness ↓ | Chamfer ↓ |
+|---|---:|---:|---:|
+| Original 2DGS · 30k + Open3D | 0.715 | 0.689 | 0.702 |
+| Instant2DGS · 1k + Open3D | 2.061 | 1.855 | 1.958 |
+| Instant2DGS · 1k + CUDA | 1.994 | 1.864 | 1.929 |
+
+[Per-scan distances](benchmarks/results/dtu.csv) · [Training and mesh times](benchmarks/results/dtu_timings.csv) · [CUDA repeats](benchmarks/results/dtu_runs.csv) · [DTU settings](benchmarks/README.md#dtu)
+
+The two Instant2DGS extractors use the **same median depth maps** and a voxel size of 0.004 in normalized coordinates. Switching from Open3D to CUDA lowered mean Chamfer by 0.029 mm. The CUDA result remains 1.227 mm above original 2DGS. The choice of extractor alone explains little of that gap. The training budget, supervision and renderer also differ.
+
+The mean training loop took 1,254.95 s for original 2DGS and 1.22 s for Default. CUDA extraction averaged 22.27 ms across scan medians with the DTU-specific 512³ grid and masks.
+
+<details>
+<summary>Chamfer by scan · click a scan to see its mesh</summary>
+
+| Scan | 2DGS + Open3D | Instant2DGS + Open3D | Instant2DGS + CUDA |
+|---|---:|---:|---:|
+| [24](assets/scan24.webp) | 0.509 | 1.762 | 1.705 |
+| [37](assets/scan37.webp) | 0.800 | 2.388 | 2.361 |
+| [40](assets/scan40.webp) | 0.363 | 1.904 | 1.881 |
+| [63](assets/scan63.webp) | 0.917 | 2.489 | 2.433 |
+| [65](assets/scan65.webp) | 0.857 | 2.002 | 2.000 |
+| [69](assets/scan69.webp) | 0.820 | 1.620 | 1.592 |
+| [105](assets/scan105.webp) | 0.648 | 1.542 | 1.529 |
+
+</details>
+
+**Scan 24** · Original 2DGS + Open3D | Instant2DGS + Open3D | Instant2DGS + CUDA
+
+[![The two fast reconstructions lose parts of the roof on Scan 24](assets/scan24.webp)](assets/scan24.webp)
+
+**Scan 105** · Original 2DGS + Open3D | Instant2DGS + Open3D | Instant2DGS + CUDA
+
+[![Scan 105 shows rougher facial and body surfaces in both fast reconstructions](assets/scan105.webp)](assets/scan105.webp)
+
+Each image shows the scored triangles from camera 23 with identical lighting and no smoothing. Both fast reconstructions lose roof surfaces on Scan 24 and show rougher facial detail on Scan 105.
 
 ## Quick start
 
-Use Linux, an NVIDIA GPU with compute capability 8.0 or newer, and a driver compatible with CUDA 12.9. Keep this environment separate from InstantGS because the native module names overlap. Run scripts **from the repository root** with one visible GPU per process.
+Use x86-64 Linux, an NVIDIA GPU with compute capability 8.0 or newer, and a driver compatible with CUDA 12.9. Keep this environment separate from InstantGS because the native module names overlap. Run scripts **from the repository root** with one visible GPU per process.
 
 ```bash
 git clone https://github.com/cskrren/Instant2DGS.git
@@ -38,9 +115,11 @@ python setup.py build_ext --inplace
 
 The default build is headless. It requires CUDA with nvcc, a compatible C++17 compiler, PyTorch, Ninja, NumPy, Pillow, libjpeg-turbo and libdeflate. Set `MAX_JOBS=4` on hosts with limited build memory. The mesh kernels compile into `~/.cache/instant2dgs` on first use. Set `INSTANTGS_MESH_CACHE` to relocate them.
 
+The decoder uses `/dev/shm`. Allow at least `3 × width × height × image count` bytes per active scene at the decoded resolution. Increase the shared memory allocation when running inside a container.
+
 ### Train, render and extract
 
-Use an undistorted COLMAP scene with `sparse/0/{cameras,images,points3D}.bin` and an image folder. The example uses [Mip-NeRF 360](https://jonbarron.info/mipnerf360/) Bonsai.
+Use an undistorted COLMAP scene with `sparse/0/{cameras,images,points3D}.bin` and a flat image folder. Supported camera models are `PINHOLE` and `SIMPLE_PINHOLE`. The example uses [Mip-NeRF 360](https://jonbarron.info/mipnerf360/) Bonsai.
 
 ```bash
 python train.py -s data/mipnerf360/bonsai -i images_2 -m output/bonsai \
@@ -49,7 +128,7 @@ python render.py -m output/bonsai
 python mesh_2d.py -m output/bonsai -o output/bonsai/mesh.ply --warmup 3 --repeat 12
 ```
 
-- `--eval` holds out every eighth view. Omit it to fit all cameras for reconstruction. Use `-i images` for a regular COLMAP scene.
+- `--eval` holds out every eighth view. Omit it to fit all cameras for reconstruction, then use `python render.py -m output/bonsai --render_train --skip_test` to inspect training views. Use `-i images` for a regular COLMAP scene.
 - `render.py` saves PNGs under `test/ours_1000/` and writes `results.json`. LPIPS needs network access for the first download or a populated PyTorch cache. Pass `--skip_metrics` for offline rendering.
 - Add `--mesh` to training to extract directly from GPU memory. The standalone command needs the original image headers and camera metadata. Use a new output filename each time.
 - The compact checkpoint stores two tangent scales and quantized spherical harmonics. Expand it for tools expecting a standard degree-3 2DGS float PLY with the command below.

@@ -23,7 +23,7 @@ In the reference environment, train and render the test RGB images. The lightwei
 cd "$REF"
 for s in bicycle flowers garden stump treehill room counter kitchen bonsai; do
   case "$s" in room|counter|kitchen|bonsai) scale=2 ;; *) scale=4 ;; esac
-  python train.py -s "$M360/$s" -i images_$scale -m "$OUT/ref/$s" --quiet --eval \
+  python "$I2/benchmarks/time_reference.py" train.py -s "$M360/$s" -i images_$scale -m "$OUT/ref/$s" --quiet --eval \
     --test_iterations -1 --save_iterations 30000
   python "$I2/benchmarks/reference_rgb.py" "$REF" "$M360/$s" "$OUT/ref/$s" \
     "$OUT/views/$s" --images images_$scale
@@ -47,19 +47,19 @@ for s in $scenes; do
 done
 ```
 
-[Scoring](score_rgb.py) requires matching file lists, dimensions and GT pixels within one 8-bit level. It uses the same reference GT, PSNR, SSIM with an 11-pixel Gaussian window, and LPIPS-VGG v0.1 on [0, 1] RGB across all methods. PNG quantization follows each renderer's native convention. The image order in the JSON is reference, default, quality. We average over test views within each scene, then equally over scenes. Preview sheets show the first held-out frame, with the same unscaled 512×256 center crop below it. The WebP previews never enter scoring.
+[Scoring](score_rgb.py) requires matching file lists, dimensions and GT pixels within one 8-bit level. It uses the same reference GT, PSNR, SSIM with an 11-pixel Gaussian window, and LPIPS-VGG v0.1 on [0, 1] RGB across all methods. PNG quantization follows each renderer's native convention. Keep the paths in the exact order **reference, default, quality**. The scoring JSON and [table builder](summarize.py) use this positional order. We average over test views within each scene, then equally over scenes. Preview sheets show the first held-out frame, with the same unscaled 512×256 center crop below it. The WebP previews never enter scoring.
 
 ## DTU
 
-We used [preprocessed images, COLMAP models, masks and cameras](https://huggingface.co/datasets/Y1ue/DTU/tree/b55d5bdb570f6780183afd33b89366c8faaeb500/DTU) and [DTU MVS reference data](https://roboimagedata.compute.dtu.dk/?page_id=36). For example, `$DTU/scan24` contains `images/`, `sparse/0/`, `mask/` and `cameras.npz`. The evaluation reads `$DTU_GT/Points/stl/stl024_total.ply`, `$DTU_GT/ObsMask/ObsMask24_10.mat` and `$DTU_GT/ObsMask/Plane24.mat`. Keep the original camera normalization. The reference data is used only for scoring.
+We used [preprocessed images, COLMAP models, masks and cameras](https://huggingface.co/datasets/Y1ue/DTU/tree/b55d5bdb570f6780183afd33b89366c8faaeb500/DTU) and [DTU MVS reference data](https://roboimagedata.compute.dtu.dk/?page_id=36). For example, `$DTU/scan24` contains `images/`, `sparse/0/`, `mask/` and `cameras.npz`. The evaluation reads `$DTU_GT/Points/stl/stl024_total.ply`, `$DTU_GT/ObsMask/ObsMask24_10.mat` and `$DTU_GT/ObsMask/Plane24.mat`. The training images must be RGBA PNGs with an alpha mask. Keep both the alpha channel and the separate full-resolution mask directory. Keep the original camera normalization. The reference data is used only for scoring.
 
-Use the [original DTU training and fusion settings](https://github.com/hbb1/2d-gaussian-splatting/blob/f3e3b9fa67bbd1c75e05167ff37391d8dab2a678/scripts/dtu_eval.py). In the reference environment run the following for each scan.
+Use the [original DTU training and fusion settings](https://github.com/hbb1/2d-gaussian-splatting/blob/f3e3b9fa67bbd1c75e05167ff37391d8dab2a678/scripts/dtu_eval.py). In the reference environment run the following for each scan. The full set is `24 37 40 55 63 65 69 83 97 105 106 110 114 118 122`. Run all three scoring commands in a fresh output directory for each experiment.
 
 ```bash
 cd "$REF"
 n=24
 s=scan$n
-python train.py -s "$DTU/$s" -m "$OUT/ref/$s" -r 2 --depth_ratio 1.0 \
+python "$I2/benchmarks/time_reference.py" train.py -s "$DTU/$s" -m "$OUT/ref/$s" -r 2 --depth_ratio 1.0 \
   --lambda_dist 1000 --quiet --test_iterations -1 --save_iterations 30000
 python render.py -s "$DTU/$s" -m "$OUT/ref/$s" --iteration 30000 \
   --skip_train --depth_ratio 1.0 --num_cluster 1 --voxel_size .004 \
@@ -91,4 +91,21 @@ The [DTU exporter](dtu_mesh.py) uses the resized alpha channel only for fusion. 
 
 ## Timing
 
-Each scene is fit independently. The reported training time covers the synchronized optimization loop. For the official baseline we synchronized CUDA immediately before the iteration loop and at the call to `Scene.save` on iteration 30,000. We disabled intermediate evaluation and checkpoint saves. For Instant2DGS the timer in [train.py](../train.py) covers the loop through training finalization. Schedules are labeled by the CLI budget and checkpoint number. Input reconstruction, dataset loading, process startup, compilation, checkpoint I/O and evaluation are outside both timers. The shared nodes can run other jobs concurrently. These measurements do not establish a hardware-independent speed ratio.
+Each fit uses one GPU. The shared machines reported NVIDIA L20D. Other workloads ran concurrently, and their load varied across experiments. The timings describe these runs only.
+
+- **Original 2DGS** · The [timer](time_reference.py) inserts a CUDA synchronization and a host timestamp immediately before the external training loop. It synchronizes again when `Scene.save` is called at iteration 30,000 and records elapsed seconds and disk count in `algorithm.jsonl` before saving. The reference optimization and renderer use the pinned code. We disabled intermediate evaluation and saves. For DTU scans 24 and 65 we reused same-configuration 30k baseline checkpoints and loop times, and rescored both meshes. All other reference models were trained for this comparison.
+- **Instant2DGS** · The [training timer](../train.py) starts after state and structure tensor preparation, and stops after GPU synchronization at training finalization. `train_time_sec` and `structure_tensor_time_sec` are separate fields in `results.json`. The CLI and checkpoint labels 1,000 and 1,600 correspond to 999 and 1,599 optimizer updates. Both implementations exclude SfM, data loading, compilation, final saving and scoring from the reported training loop.
+- **Mip-NeRF 360 mesh** · Use the default 1k checkpoints, all training views and preset B. The shared run uses three warmups and twelve timed passes. For the second series we selected GPUs reporting at most 10 MiB used at launch, then used `--warmup 4 --repeat 24` and a fresh output path. Other processes can still arrive during a run. We take the median of each scene's total time, then the arithmetic mean across scenes. Summing independent stage medians can give a slightly different value. Model loading, camera setup, compilation, PLY packing, final GPU-to-host transfer and file writes are outside the mesh timer.
+
+## Rebuild metric tables
+
+Run from Instant2DGS after scoring. The script verifies finite samples, image counts, timing consistency and the two directional Chamfer components.
+
+```bash
+cd "$I2"
+python -m benchmarks.summarize "$OUT" --output "$OUT/tables"
+# For a single DTU scene
+python -m benchmarks.summarize "$OUT" --output "$OUT/subset" --dataset dtu --scans 24
+```
+
+See the [measured results and comparison gallery](results/README.md).
