@@ -51,7 +51,7 @@ done
 
 ## DTU
 
-We used [preprocessed images, COLMAP models, masks and cameras](https://huggingface.co/datasets/Y1ue/DTU/tree/b55d5bdb570f6780183afd33b89366c8faaeb500/DTU) and [DTU MVS reference data](https://roboimagedata.compute.dtu.dk/?page_id=36). For example, `$DTU/scan24` contains `images/`, `sparse/0/`, `mask/` and `cameras.npz`. The evaluation reads `$DTU_GT/Points/stl/stl024_total.ply`, `$DTU_GT/ObsMask/ObsMask24_10.mat` and `$DTU_GT/ObsMask/Plane24.mat`. The training images must be RGBA PNGs with an alpha mask. Keep both the alpha channel and the separate full-resolution mask directory. Keep the original camera normalization. The reference data is used only for scoring.
+We used [preprocessed images, COLMAP models, masks and cameras](https://huggingface.co/datasets/Y1ue/DTU/tree/b55d5bdb570f6780183afd33b89366c8faaeb500/DTU) and [DTU MVS reference data](https://roboimagedata.compute.dtu.dk/?page_id=36). For example, `$DTU/scan24` contains `images/`, `sparse/0/`, `mask/` and `cameras.npz`. The evaluation reads `$DTU_GT/Points/stl/stl024_total.ply`, `$DTU_GT/ObsMask/ObsMask24_10.mat` and `$DTU_GT/ObsMask/Plane24.mat`. The training images must be RGBA PNGs with an alpha mask. Keep both the alpha channel and the separate full-resolution mask directory. Keep the original camera normalization. The reference data is used only for scoring. To verify a local copy, place or symlink the two roots as `DTU/` and `DTU_Official/` under the same parent. From that parent run `sha256sum --check --quiet "$I2/benchmarks/dtu.sha256"`. The [manifest](dtu.sha256) covers the 1,815 input files and excludes generated PLY caches.
 
 Use the [original DTU training and fusion settings](https://github.com/hbb1/2d-gaussian-splatting/blob/f3e3b9fa67bbd1c75e05167ff37391d8dab2a678/scripts/dtu_eval.py). In the reference environment run the following for each scan. The full set is `24 37 40 55 63 65 69 83 97 105 106 110 114 118 122`. Run all three scoring commands in a fresh output directory for each experiment.
 
@@ -88,6 +88,39 @@ python -m benchmarks.preview "$OUT/$s.webp" "$OUT"/scores/{ref,open3d,cuda}/"$s"
 The [DTU exporter](dtu_mesh.py) uses the resized alpha channel only for fusion. It applies the same mask to a single set of median camera-Z maps for both extractors. Open3D uses a scalable TSDF volume. CUDA uses Surface Nets on a 512³ grid centered at the origin with side 2.048. Both use 0.004 per voxel, 0.016 truncation and maximum depth 3 in normalized coordinates. This specific evaluation overrides the general-purpose B grid. The CUDA timer covers rendering, masking, fusion and extraction with two warmups and nine measured runs. Mask preparation, PLY packing and output are excluded.
 
 [Scoring](score_dtu.py) filters the largest connected triangle component of each raw mesh, then invokes the external 2DGS mask culling and evaluation scripts. It uses the original disk footprint with OpenCV binary dilation, explicit vertex reindexing for Trimesh compatibility, a fixed sampling seed and a bounded worker pool. The independent full-resolution masks and camera matrices are used to cull the mesh and recover millimeters. Chamfer is the arithmetic mean of prediction-to-scan and scan-to-prediction distances. The [preview](preview.py) raycasts the scored triangles with identical two-sided lighting, no texture or smoothing. Missing surfaces remain visible.
+
+## Supplementary Truck and Train
+
+These two held-out RGB comparisons use the Truck and Train directories from the [3DGS Tanks and Temples / Deep Blending subset](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/datasets/input/tandt_db.zip). Use the directory containing `truck/` and `train/` as `TNT`. The setup follows the every-eighth-camera RGB split, using the supplied `images` at their original dimensions. The [six-scene 2DGS geometry evaluation](https://github.com/hbb1/2d-gaussian-splatting/blob/f3e3b9fa67bbd1c75e05167ff37391d8dab2a678/scripts/tnt_eval.py) requires different inputs, aligned trajectories and ground truth. Only RGB metrics are reported here.
+
+In the original 2DGS environment run
+
+```bash
+cd "$REF"
+for s in truck train; do
+  python "$I2/benchmarks/time_reference.py" train.py -s "$TNT/$s" -i images \
+    -m "$OUT/ref/$s" --quiet --eval --test_iterations -1 --save_iterations 30000
+  python "$I2/benchmarks/reference_rgb.py" "$REF" "$TNT/$s" "$OUT/ref/$s" \
+    "$OUT/views/$s" --images images
+done
+```
+
+In the Instant2DGS environment run
+
+```bash
+cd "$I2"
+for s in truck train; do
+  for preset in default quality; do
+    python full_eval.py --preset "$preset" --tanksandtemples "$TNT" \
+      --output_path "$OUT/$preset" --scenes "$s"
+  done
+  paths=("$OUT/views/$s" "$OUT/default/$s/test/ours_1000" "$OUT/quality/$s/test/ours_1600")
+  python -m benchmarks.score_rgb "$OUT/rgb/$s.json" "${paths[@]}"
+  python -m benchmarks.preview "$OUT/rgb/$s.webp" "${paths[@]}"
+done
+python -m benchmarks.summarize "$OUT" --output "$OUT/tables" --dataset tnt
+```
+
 
 ## Timing
 

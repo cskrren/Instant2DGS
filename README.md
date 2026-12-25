@@ -10,9 +10,9 @@ Instant2DGS is an independent adaptation of [InstantGS](https://github.com/jongg
 
 [All matched views](benchmarks/results/README.md) · [Reproduction commands](benchmarks/README.md) · [Original 2DGS revision](https://github.com/hbb1/2d-gaussian-splatting/tree/f3e3b9fa67bbd1c75e05167ff37391d8dab2a678)
 
-**View synthesis and surface quality tell different stories.** Default beats the original 2DGS run on PSNR in eight of nine scenes. Quality improves PSNR on all nine, using more disks. Original 2DGS produces substantially more accurate surfaces on DTU.
+**Default improves PSNR on eight of nine Mip-NeRF 360 scenes.** Quality improves PSNR on all nine, using more disks. Original 2DGS produces substantially more accurate surfaces on DTU.
 
-These are measurements from our own runs. Each scene has equal weight. Training times cover the optimization loop on shared NVIDIA L20D GPUs. Load varied across runs, so the times are unsuitable for a fixed speedup claim. See [timing boundaries](benchmarks/README.md#timing). The comparisons cover Mip-NeRF 360 and DTU. We did not evaluate Tanks and Temples F1 or NeRF Synthetic.
+These are measurements from our own runs. Each scene has equal weight. Training times cover the optimization loop on shared NVIDIA L20D GPUs. Load varied across runs, so the times are unsuitable for a fixed speedup claim. See [timing boundaries](benchmarks/README.md#timing). The main comparisons cover Mip-NeRF 360 and DTU. The supplementary Truck and Train results cover RGB only. We did not evaluate Tanks and Temples F1 or NeRF Synthetic.
 
 ### Mip-NeRF 360 · novel views
 
@@ -61,19 +61,19 @@ With the Default checkpoints and [preset B](#mesh-settings), rendering all train
 
 ### DTU · surface reconstruction
 
-**Interim subset of 7 out of 15 DTU scans**. Distances are in millimeters, lower is better. Accuracy measures mesh-to-scan distance and completeness measures scan-to-mesh distance. Chamfer averages both. We applied the original 2DGS mask culling and DTU evaluator to each reconstruction.
+**All 15 DTU scans**. Distances are in millimeters. Lower is better. Accuracy measures mesh-to-scan distance and completeness measures scan-to-mesh distance. Chamfer averages both. We applied the original 2DGS mask culling and DTU evaluator to each reconstruction.
 
 | Method | Accuracy ↓ | Completeness ↓ | Chamfer ↓ |
 |---|---:|---:|---:|
-| Original 2DGS · 30k + Open3D | 0.715 | 0.689 | 0.702 |
-| Instant2DGS · 1k + Open3D | 2.061 | 1.855 | 1.958 |
-| Instant2DGS · 1k + CUDA | 1.994 | 1.864 | 1.929 |
+| Original 2DGS · 30k + Open3D | 0.699 | 0.812 | 0.756 |
+| Instant2DGS · 1k + Open3D | 2.017 | 1.712 | 1.865 |
+| Instant2DGS · 1k + CUDA | 1.939 | 1.726 | 1.833 |
 
 [Per-scan distances](benchmarks/results/dtu.csv) · [Training and mesh times](benchmarks/results/dtu_timings.csv) · [CUDA repeats](benchmarks/results/dtu_runs.csv) · [DTU settings](benchmarks/README.md#dtu)
 
-The two Instant2DGS extractors use the **same median depth maps** and a voxel size of 0.004 in normalized coordinates. Switching from Open3D to CUDA lowered mean Chamfer by 0.029 mm. The CUDA result remains 1.227 mm above original 2DGS. The choice of extractor alone explains little of that gap. The training budget, supervision and renderer also differ.
+The two Instant2DGS extractors use the **same median depth maps** and a voxel size of 0.004 in normalized coordinates. Switching from Open3D to CUDA lowered mean Chamfer by 0.032 mm. The CUDA result remains 1.077 mm above original 2DGS. The choice of extractor alone explains little of that gap. The training budget, supervision and renderer also differ.
 
-The mean training loop took 1,254.95 s for original 2DGS and 1.22 s for Default. CUDA extraction averaged 22.27 ms across scan medians with the DTU-specific 512³ grid and masks.
+The mean training loop took 1,322.72 s for original 2DGS and 1.14 s for Default. CUDA extraction averaged 22.28 ms across scan medians with the DTU-specific 512³ grid and masks.
 
 <details>
 <summary>Chamfer by scan · click a scan to see its mesh</summary>
@@ -83,10 +83,18 @@ The mean training loop took 1,254.95 s for original 2DGS and 1.22 s for Default.
 | [24](assets/scan24.webp) | 0.509 | 1.762 | 1.705 |
 | [37](assets/scan37.webp) | 0.800 | 2.388 | 2.361 |
 | [40](assets/scan40.webp) | 0.363 | 1.904 | 1.881 |
+| [55](assets/scan55.webp) | 0.434 | 1.572 | 1.535 |
 | [63](assets/scan63.webp) | 0.917 | 2.489 | 2.433 |
 | [65](assets/scan65.webp) | 0.857 | 2.002 | 2.000 |
 | [69](assets/scan69.webp) | 0.820 | 1.620 | 1.592 |
+| [83](assets/scan83.webp) | 1.276 | 1.619 | 1.561 |
+| [97](assets/scan97.webp) | 1.203 | 2.005 | 1.966 |
 | [105](assets/scan105.webp) | 0.648 | 1.542 | 1.529 |
+| [106](assets/scan106.webp) | 0.669 | 1.524 | 1.475 |
+| [110](assets/scan110.webp) | 1.268 | 2.899 | 2.891 |
+| [114](assets/scan114.webp) | 0.432 | 1.763 | 1.755 |
+| [118](assets/scan118.webp) | 0.661 | 1.481 | 1.443 |
+| [122](assets/scan122.webp) | 0.479 | 1.404 | 1.362 |
 
 </details>
 
@@ -99,6 +107,21 @@ The mean training loop took 1,254.95 s for original 2DGS and 1.22 s for Default.
 [![Scan 105 shows rougher facial and body surfaces in both fast reconstructions](assets/scan105.webp)](assets/scan105.webp)
 
 Each image shows the scored triangles from camera 23 with identical lighting and no smoothing. Both fast reconstructions lose roof surfaces on Scan 24 and show rougher facial detail on Scan 105.
+
+### Tanks and Temples · supplementary RGB
+
+PSNR (dB) on 70 held-out cameras from the Truck and Train subset distributed with 3DGS. This separate test uses the RGB split. The six-scene 2DGS geometry benchmark needs aligned scan data and trajectories that were unavailable here.
+
+| Scene | Original 2DGS | Default | Quality |
+|---|---:|---:|---:|
+| [Truck](assets/truck.webp) | 25.11 | 25.05 | 26.12 |
+| [Train](assets/train.webp) | 21.19 | 21.47 | 22.83 |
+
+[PSNR, SSIM and LPIPS](benchmarks/results/tnt_rgb.csv) · [Every test view](benchmarks/results/tnt_per_view.csv) · [Training times](benchmarks/results/tnt_training.csv) · [RGB protocol](benchmarks/README.md#supplementary-truck-and-train)
+
+**Truck** · Ground truth | Original 2DGS | Default | Quality
+
+[![Truck, first held-out frame and the corresponding center crop](assets/truck.webp)](assets/truck.webp)
 
 ## Quick start
 
@@ -159,6 +182,7 @@ The median path renders RGB and camera Z directly in the 4×4 subtile blending k
 ## Tests
 
 ```bash
+python tests/check_results.py           # verify released metrics and previews
 bash tests/run.sh                       # CPU geometry, derivatives, PLY and options
 bash tests/run.sh output/bonsai         # also CUDA fusion, tile pairs and queued mesh output
 ```

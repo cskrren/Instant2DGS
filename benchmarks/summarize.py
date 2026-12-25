@@ -8,6 +8,7 @@ from statistics import fmean, median
 
 MIP = ("bicycle", "flowers", "garden", "stump", "treehill", "room", "counter", "kitchen", "bonsai")
 DTU = (24, 37, 40, 55, 63, 65, 69, 83, 97, 105, 106, 110, 114, 118, 122)
+TNT = ("truck", "train")
 METHODS = ("reference", "default", "quality")
 
 
@@ -18,7 +19,7 @@ def read(path):
 def rgb_rows(root, scenes):
     for scene in scenes:
         report = read(root / "rgb" / f"{scene}.json")
-        if not report["views"] or report["max_gt_delta"] > 1:
+        if report["views"] <= 0 or not 0 <= report["max_gt_delta"] <= 1:
             raise ValueError(f"Invalid test split for {scene}")
         if len(report["methods"]) != len(METHODS):
             raise ValueError(f"Expected three methods for {scene}")
@@ -38,7 +39,8 @@ def rgb_rows(root, scenes):
 def mesh_rows(root, scenes, folder="mesh"):
     for scene in scenes:
         report = read(root / folder / f"{scene}.json")
-        if not (report["direct_mesh"] and report["depth"] == "median" and report["resolution"] == 768
+        if not (report["direct_mesh"] and report["renderer"] == "native" and report["depth"] == "median"
+                and report["resolution"] == 768 and report["preset"] == "B"
                 and report["trunc_voxels"] == 8 and report["backend"] == "gpu"):
             raise ValueError(f"Expected default CUDA settings for {scene}")
         rows = report["runs"]
@@ -46,7 +48,8 @@ def mesh_rows(root, scenes, folder="mesh"):
             raise ValueError(f"Inconsistent mesh size for {scene}")
         for r in rows:
             duration = r["render_s"] + r["integrate_s"] + r["extract_s"]
-            if not math.isclose(duration, r["algorithm_s"]) or not 0 < duration < math.inf:
+            if not (all(0 < r[k] < math.inf for k in ("render_s", "integrate_s", "extract_s"))
+                    and math.isclose(duration, r["algorithm_s"])):
                 raise ValueError(f"Invalid timing for {scene}")
         times = {key + "_ms": 1000 * median(r[key + "_s"] for r in rows)
                  for key in ("render", "integrate", "extract", "algorithm")}
@@ -80,7 +83,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--dataset", choices=("mip", "dtu", "all"), default="all")
+    parser.add_argument("--dataset", choices=("mip", "dtu", "tnt", "all"), default="all")
     parser.add_argument("--scans", nargs="+", type=int, choices=DTU, default=DTU)
     args = parser.parse_args()
     if len(set(args.scans)) != len(args.scans):
@@ -88,5 +91,8 @@ if __name__ == "__main__":
     if args.dataset in ("mip", "all"):
         save(args.output / "mip360.csv", rgb_rows(args.root, MIP))
         save(args.output / "mesh.csv", mesh_rows(args.root, MIP))
+    if args.dataset == "tnt" or (args.dataset == "all" and any(
+            (args.root / "rgb" / f"{s}.json").is_file() for s in TNT)):
+        save(args.output / "tnt_rgb.csv", rgb_rows(args.root, TNT))
     if args.dataset in ("dtu", "all"):
         save(args.output / "dtu.csv", dtu_rows(args.root, args.scans))
