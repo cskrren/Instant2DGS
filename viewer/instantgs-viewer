@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+# Modified for Instant2DGS. See NOTICE for upstream attribution.
+import os
+import sys
+from importlib.metadata import distributions
+
+# A checkout on PYTHONPATH can expose source metadata before the installed wheel.
+for package in distributions(name="instant2dgs"):
+    viewer = package.locate_file("instantgs/viewer/instantgs-viewer")
+    if viewer.is_file():
+        os.execv(viewer, [sys.argv[0], *sys.argv[1:]])
+sys.exit("Cannot find the Instant2DGS viewer. Reinstall with INSTANT2DGS_VIEWER=1.")

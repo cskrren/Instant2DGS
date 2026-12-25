@@ -1,0 +1,14 @@
+Instant2DGS
+
+Derived from InstantGS by Jongyoon Kim and Jungdam Won, Seoul National University.
+https://github.com/jonggul2/InstantGS/tree/e2a14b9df502f1dc5222d28f2b1e26707de389a2
+
+This distribution changes the Gaussian representation, projection, sampling, gradient
+and optimizer kernels, densification, checkpoint layout, Python interface, build
+options, and viewer. It adds native RGB-D rendering, CUDA TSDF fusion, surface
+extraction, evaluation tools and regression tests.
+
+The InstantGS-derived source is distributed under the Apache License 2.0.
+Dear ImGui and Inter retain the licenses in viewer/third_party.
+External evaluation code, datasets, model weights and optional third-party
+extensions are governed by their respective owners' terms.

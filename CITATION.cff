@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "Please cite InstantGS and 2D Gaussian Splatting as well as this implementation."
+title: "Instant2DGS"
+type: software
+authors:
+  - name: "Instant2DGS contributors"
+repository-code: "https://github.com/cskrren/Instant2DGS"
+license: Apache-2.0
+references:
+  - type: article
+    url: "https://arxiv.org/abs/2612.29510"
+    title: "InstantGS: Redesigning 3D Gaussian Splatting for Subsecond Training"
+    authors:
+      - family-names: Kim
+        given-names: Jongyoon
+      - family-names: Won
+        given-names: Jungdam
+    year: 2026
+  - type: article
+    url: "https://arxiv.org/abs/2403.17888"
+    title: "2D Gaussian Splatting for Geometrically Accurate Radiance Fields"
+    authors:
+      - family-names: Huang
+        given-names: Binbin
+      - family-names: Yu
+        given-names: Zehao
+      - family-names: Chen
+        given-names: Anpei
+      - family-names: Geiger
+        given-names: Andreas
+      - family-names: Gao
+        given-names: Shenghua
+    year: 2024

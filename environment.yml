@@ -1,0 +1,22 @@
+# Modified for Instant2DGS. See NOTICE for upstream attribution.
+name: instant2dgs
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - pip
+  - setuptools>=68,<81
+  - wheel
+  - ninja
+  - gcc_linux-64=11
+  - gxx_linux-64=11
+  - cuda-version=12.9
+  - cuda-nvcc
+  - cuda-cudart-dev
+  - cuda-cccl
+  - pytorch=2.8.0=cuda129*
+  - pillow>=10
+  - numpy
+  - libdeflate
+  - libjpeg-turbo
