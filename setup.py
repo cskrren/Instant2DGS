@@ -79,6 +79,6 @@ context = Extension("instantgs_cuda_context", sources=[str(context_source)], lan
 image_loader = Extension("instantgs_image_loader", sources=[str(loader_source)], language="c++",
                          include_dirs=list(extension.include_dirs), library_dirs=[str(prefix / "lib")],
                          libraries=["jpeg", "deflate"], extra_compile_args=list(host_flags))
-setup(name="instant2dgs", version="1.0.0", packages=["instantgs"],
+setup(name="instant2dgs", version="1.1.0", packages=["instantgs"],
       ext_modules=[extension, context, image_loader], scripts=["viewer/instantgs-viewer"] if with_viewer else [],
       cmdclass={"build_ext": BuildWithViewer if with_viewer else BuildExtension})

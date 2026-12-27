@@ -69,7 +69,7 @@ def measure(solid,render,cams,bg,packed,out):
     if filter_depth:
         from selffence import camera_rays, depth_mask
         rays = camera_rays(packed, solid.size)
-    grid = int(os.getenv('GG_TSDF_GRID', '512'))
+    grid = int(os.getenv('GG_TSDF_GRID', '768'))
     trunc_voxels = 4.5 if grid == 1024 else 4.0
     rows = [[],[]]
     export = {}

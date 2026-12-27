@@ -47,11 +47,9 @@ def main():
     parser.add_argument("--scans", type=int, nargs="+", choices=SCANS, default=SCANS)
     parser.add_argument("--summary-only", action="store_true", help="read existing results without training")
     parser.add_argument("--v1", action="store_true", help="reproduce v1.0 without SelfFence")
-    parser.add_argument("--grid", type=int, choices=(512, 768, 1024), default=512,
-                        help="TSDF grid resolution per axis (default: 512)")
+    parser.add_argument("--grid", type=int, choices=(512, 768, 1024), default=768,
+                        help="TSDF grid resolution per axis (default: 768)")
     args = parser.parse_args()
-    if args.v1 and args.grid != 512:
-        parser.error("--v1 requires the original 512 grid")
     if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]*", args.tag) or len(set(args.scans)) != len(args.scans):
         parser.error("Expected a valid label and distinct scan numbers")
     out = Path(os.getenv("SPRINT_OUT", ROOT / "output/sprint")).resolve()

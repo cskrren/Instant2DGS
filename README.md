@@ -1,31 +1,37 @@
 # Instant2DGS: Fast Multi-View Surface Reconstruction via 2D Gaussian Splatting
 
-**TL;DR:** On 15 DTU scans, Instant2DGS v1.0 reconstructs a mesh in **1.135 s** on average and reduces mean Chamfer distance by **22.1%** compared with original 2DGS.
+**TL;DR:** On 15 DTU scans, Instant2DGS v1.1 reduces mean Chamfer distance by **29.8%** compared with original 2DGS, averaging **2.003 s** for training and **44.40 ms** for meshing.
 
 [![Original 2DGS (left) and Instant2DGS v1.0 (right) with training times and Chamfer distances](assets/v1/teaser.webp)](https://github.com/cskrren/Instant2DGS/releases/download/v1.0/Instant2DGS.mp4)
 
-[Full video · 33.5 s](assets/v1/Instant2DGS.mp4) · [Seven matched views](benchmarks/results/v1/README.md#matched-views) · [Quick start](#quick-start)
+[v1.0 video · 512³ · 33.5 s](assets/v1/Instant2DGS.mp4) · [Matched views · 768³](#matched-views) · [Quick start](#quick-start)
 
-## DTU results (v1.0)
+## News
+
+- **2026-12-27** · Added **v1.1** with dual-axis SelfFence filtering and CUDA median selection. Both versions now default to 768³ TSDF fusion.
+- **2026-12-25** · Released the Instant2DGS code.
+
+## DTU results
 
 | Method | Mesh → scan (mm) ↓ | Scan → mesh (mm) ↓ | Chamfer (mm) ↓ | Training (s) ↓ | Mesh (ms) ↓ |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Original 2DGS | 0.6992 | 0.8122 | 0.7557 | 1,322.72 | 1,359.83 |
-| **Instant2DGS v1.0** | **0.5795** | **0.5983** | **0.5889** | **1.103** | **30.55** |
+| Instant2DGS v1.0 | 0.5498 | **0.6069** | 0.5784 | 2.003 | 34.55 |
+| **Instant2DGS v1.1** | **0.4317** | 0.6295 | **0.5306** | 2.003 | 44.40 |
 
-Means over 15 scans on NVIDIA L20D. Training used shared GPUs at different loads. Mesh extraction used an idle GPU for original 2DGS and a shared GPU for v1.0. The 1.135 s total includes training, geometry transfer and meshing, excluding setup, I/O and evaluation. [Per-scan results](benchmarks/results/v1/comparison.csv) · [Protocol](benchmarks/results/v1/README.md#measurement-protocol)
+Means over 15 DTU scans. Both Instant2DGS versions share the same training run per scan and use 768³ fusion on a shared H20G. Original 2DGS timings are from an L20D. Mesh time excludes file I/O. [Per-scan results](benchmarks/results/v1.1/comparison.csv) · [Protocol](benchmarks/results/v1.1/README.md)
 
 ## Matched views
 
-Left to right: input photo, original 2DGS, Instant2DGS v1.0. Both meshes use the same camera, lighting and crop.
+Left to right: input photo, original 2DGS, Instant2DGS v1.0 and v1.1. All meshes use the same camera, lighting and crop.
 
-[![Scan 65: detail around the eye socket](assets/v1/scan65.webp)](assets/v1/scan65.webp)
+[![Scan 65: detail around the eye socket](assets/v1.1/scan65.webp)](assets/v1.1/scan65.webp)
 
-**Scan 65** · Chamfer fell from 0.8568 to 0.5945 mm. The orbital rim is smoother in v1.0.
+**Scan 65** · v1.1 lowers Chamfer from 0.6186 to 0.6019 mm, but filtering leaves small gaps inside the eye socket.
 
-[![Scan 40: detail of the doorway](assets/v1/scan40.webp)](assets/v1/scan40.webp)
+[![Scan 40: detail of the doorway](assets/v1.1/scan40.webp)](assets/v1.1/scan40.webp)
 
-**Scan 40** · The only scan where original 2DGS scored better (0.3634 vs. 0.4322 mm). It preserves a straighter edge above the opening.
+**Scan 40** · v1.1 improves on v1.0 (0.4011 vs. 0.4402 mm). Original 2DGS preserves a straighter lintel and scores best at 0.3634 mm.
 
 ## Quick start
 
@@ -52,7 +58,7 @@ Place the [DTU inputs](benchmarks/README.md#data) under `data/DTU/`, then run:
 ./sprint scan24
 ```
 
-Find the mesh in `output/sprint/meshes/scan24/`. The default half-resolution pipeline now applies [SelfFence](https://arxiv.org/abs/2612.38340) before TSDF fusion. It rejects grazing views and inconsistent normals, which can leave gaps in sparsely observed regions. Use `GG_SELFFENCE=0 ./sprint scan24` for the unfiltered v1.0 behavior shown above. For finer geometry, run `GG_TSDF_GRID=768 ./sprint scan24`. This changes only TSDF fusion and requires more GPU memory. [Benchmark instructions](benchmarks/README.md)
+Find the mesh in `output/sprint/meshes/scan24/`. Both versions use 768³ TSDF fusion by default. v1.1 applies [SelfFence](https://arxiv.org/abs/2612.38340) to reject grazing views and inconsistent normals. Run `GG_SELFFENCE=0 ./sprint scan24` for v1.0 at the same resolution. [Benchmark instructions](benchmarks/README.md)
 
 ## Citation
 
@@ -63,7 +69,7 @@ If you use Instant2DGS in your research, please cite this software:
   author  = {Ren, Kerui},
   title   = {{Instant2DGS}: Fast Multi-View Surface Reconstruction via {2D} Gaussian Splatting},
   year    = {2026},
-  version = {1.0.0},
+  version = {1.1.0},
   url     = {https://github.com/cskrren/Instant2DGS}
 }
 ```

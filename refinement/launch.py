@@ -73,9 +73,9 @@ def configure(n):
             and not flag("GG_TRACE") and not flag("DETAIL") and not flag("GG_LEGACY")):
         env["SPLITS"] = "zbothx2"
     supported = mode == "live_joint" and mesh == "half" and env["GG_BACKEND"] == "pipeline"
-    grid = env.get("GG_TSDF_GRID", "512")
-    if grid not in ("512", "768", "1024") or (grid != "512" and not supported):
-        raise ValueError("GG_TSDF_GRID must be 512, or 768/1024 for the half-resolution live pipeline")
+    grid = env.setdefault("GG_TSDF_GRID", "768")
+    if grid not in ("512", "768", "1024"):
+        raise ValueError("GG_TSDF_GRID must be 512, 768 or 1024")
     # Preserve explicit kernel benchmarks and diagnostic modes.
     default_filter = supported and env.get("GG_VIEW_KERNEL", "zfullx1") == "zfullx1"
     env.setdefault("GG_SELFFENCE", "1" if default_filter else "0")
