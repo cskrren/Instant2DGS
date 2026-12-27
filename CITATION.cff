@@ -1,10 +1,13 @@
 cff-version: 1.2.0
 message: "Please cite InstantGS, 2D Gaussian Splatting and GGGS as well as this implementation."
-title: "Instant2DGS"
+title: "Instant2DGS: Fast Multi-View Surface Reconstruction via 2D Gaussian Splatting"
 type: software
 version: "1.0.0"
 authors:
-  - name: "Instant2DGS contributors"
+  - family-names: Ren
+    given-names: Kerui
+    email: "renkerui@sjtu.edu.cn"
+date-released: "2026-12-27"
 repository-code: "https://github.com/cskrren/Instant2DGS"
 license-url: "https://github.com/cskrren/Instant2DGS/blob/main/NOTICE"
 references:

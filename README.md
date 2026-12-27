@@ -54,8 +54,26 @@ Place the [DTU inputs](benchmarks/README.md#data) under `data/DTU/`, then run:
 
 Find the mesh in `output/sprint/meshes/scan24/`. [Reproduce the benchmark](benchmarks/README.md)
 
+## Citation
+
+If you use Instant2DGS in your research, please cite this software:
+
+```bibtex
+@misc{ren2026instant2dgs,
+  author  = {Ren, Kerui},
+  title   = {{Instant2DGS}: Fast Multi-View Surface Reconstruction via {2D} Gaussian Splatting},
+  year    = {2026},
+  version = {1.0.0},
+  url     = {https://github.com/cskrren/Instant2DGS}
+}
+```
+
+## Contact
+
+For questions or collaboration, contact Kerui Ren at [renkerui@sjtu.edu.cn](mailto:renkerui@sjtu.edu.cn).
+
 ## Credits and license
 
 Instant2DGS combines [InstantGS](https://github.com/jonggul2/InstantGS) training, [2D Gaussian Splatting](https://surfsplatting.github.io/), [GGGS](https://baowenz.github.io/geometry_grounded_gaussian_splatting/) refinement and CUDA TSDF fusion.
 
-The core uses [Apache 2.0](LICENSE). The [GGGS license](refinement/LICENSE.md) limits the refinement code and generated kernels to non-commercial research and evaluation. [Attribution](NOTICE) · [Citation](CITATION.cff)
+The core uses [Apache 2.0](LICENSE). The [GGGS license](refinement/LICENSE.md) limits the refinement code and generated kernels to non-commercial research and evaluation. [Attribution](NOTICE) · [Citation metadata](CITATION.cff)
