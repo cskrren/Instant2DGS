@@ -143,7 +143,39 @@ def check_diagnostics():
         close(float(r["new_cd_mm"]) - float(r["old_cd_mm"]), r["delta_mm"])
 
 
+def check_release():
+    scores = indexed("v1/scenes", "scene", "version")
+    rounds = indexed("v1/rounds", "scene", "version", "round")
+    ref = indexed("dtu", "scene", "method")
+    assert len(scores) == 30 and len(rounds) == 120
+    for scene in SCANS:
+        a, b = (scores[scene, version] for version in ("v0.7", "v1.0"))
+        assert a["initial_sha256"] == b["initial_sha256"]
+        for row in (a, b):
+            close(row["cd_mm"], (float(row["d2s_mm"]) + float(row["s2d_mm"])) / 2)
+            samples = [rounds[scene, row["version"], str(i)] for i in range(4)]
+            for field in ("train_ms", "refine_ms", "restore_ms", "mesh_ms", "total_ms"):
+                close(row[field], median(float(r[field]) for r in samples))
+        assert float(b["total_ms"]) < float(a["total_ms"])
+        assert (float(b["cd_mm"]) < float(ref[scene, "ref"]["chamfer_mm"])) == (scene != "scan40")
+    for pair in read("v1/paired"):
+        field = pair["metric"]
+        changes = [float(scores[s, "v1.0"][field]) - float(scores[s, "v0.7"][field]) for s in SCANS]
+        close(fmean(changes), pair["delta"])
+        assert sum(v < 0 for v in changes) == int(pair["lower_scenes"])
+    views = json.loads((DATA / "v1/views.json").read_text())
+    assert len({v["scene"] for v in views}) == 7
+    for v in views:
+        scene = v["scene"]
+        close(v["ref"]["chamfer_mm"], ref[scene, "ref"]["chamfer_mm"])
+        close(v["ours"]["chamfer_mm"], scores[scene, "v1.0"]["cd_mm"])
+        image = ROOT / "assets/v1" / (scene + ".webp")
+        assert sha256(image.read_bytes()).hexdigest() == v["webp_sha256"]
+
+
 if __name__ == "__main__":
+    check_release()
+    print("Verified v1.0 against original 2DGS and v0.7: 15 scans, 120 timed rounds, 7 matched views.")
     check_geometry()
     check_timings()
     check_diagnostics()

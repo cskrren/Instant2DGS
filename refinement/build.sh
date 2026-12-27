@@ -37,6 +37,10 @@ cuda=("$CUDA_HOME/bin/nvcc" -std=c++17 -O3 --use_fast_math -arch="$arch" -Xcompi
 if [[ -n ${CXX:-} ]]; then cuda+=(-ccbin "$CXX"); fi
 printf '#include "hot.cu"\n#include "joint.cuh"\n' > "$work/joint.cu"
 "${cuda[@]}" "$work/joint.cu" -o "$stage/libjoint.so"
+"${cuda[@]}" adam_v7.cu -o "$stage/libadam_v7.so"
+python make_ncc_v7.py "$work/indexed_v7.cuh" "$sources"
+printf '#include "ncc_v7.cuh"\n' > "$work/indexed.cu"
+"${cuda[@]}" -I"$work" "$work/indexed.cu" -o "$stage/libncc_v7.so"
 "${cuda[@]}" disk_step.cu -o "$stage/libdisk.so"
 "${CXX:-g++}" -std=c++17 -fPIC -shared -O3 -I"$CUDA_HOME/include" -I"$target/include" \
     view_priority.cpp -L"$CUDA_HOME/lib64/stubs" -L"$CUDA_HOME/lib/stubs" \
@@ -65,15 +69,17 @@ while read -r key; do
 done < "$sources/variants.txt"
 
 # Exercise the new binaries in isolation, including when updating an older build.
-cp check_*.py refine.py joint.py direct_vjp.py pipeline_views.py "$stage/"
+cp check_*.py ncc_v7.py refine.py joint.py direct_vjp.py pipeline_views.py "$stage/"
 (
     cd "$stage"
     export PYTHONPATH="$stage/deps/knn:$PYTHONPATH"
     python check_joint.py
+    python check_adam_v7.py
+    python check_ncc_v7.py
     python check_disk.py "$stage/libdisk.so"
     while read -r key; do
         export SPLITS="$key" GG_FROZEN=0
-        if [[ $key == *fixed* ]]; then export GG_FROZEN=1; fi
+        if [[ $key == *fixed* || $key == zbothx2 ]]; then export GG_FROZEN=1; fi
         if [[ $key == *x2 ]]; then
             CHECK_CROP=1 python check_fast.py
         else
@@ -82,6 +88,7 @@ cp check_*.py refine.py joint.py direct_vjp.py pipeline_views.py "$stage/"
     done < "$sources/variants.txt"
     GG_FROZEN=0 SPLITS=zfastx2 python check_direct.py
     GG_FROZEN=1 SPLITS=zfixedx2 python check_direct.py
+    GG_FROZEN=1 SPLITS=zbothx2 python check_direct.py
     python check_frozen.py
     if [[ ${ORDERED:-0} == 1 ]]; then
         python check_ordered.py "$stage/libordered_normals_v6.so"

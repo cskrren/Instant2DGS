@@ -68,6 +68,10 @@ def configure(n):
     env.update(JOINT="1", FUSED="1", STRATIFY="0", SPLITS="zfixedx2" if frozen else "zfastx2",
                GATE="1.5", FALLBACK=".01", LR=".00014", END=".000008", COLOR=".45",
                SCALE=".016", OPAC=".14", ROT=".0045", NORMAL=".14")
+    # Only fixed-count direct refinement may omit densification statistics.
+    if (mode == "live_joint" and frozen and flag("GG_DIRECT") and not flag("GG_TIED")
+            and not flag("GG_TRACE") and not flag("DETAIL") and not flag("GG_LEGACY")):
+        env["SPLITS"] = "zbothx2"
     return mode
 
 

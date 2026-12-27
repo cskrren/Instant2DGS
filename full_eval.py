@@ -22,7 +22,7 @@ def row(out, tag, n):
     mesh = live["half"]
     if not (live["name"] == scene and live["tag"] == tag and live["steps"] == 800
             and live["ig2_steps"] == 640 and len(runs) == 3
-            and all(r["splits"] == "zfixedx2" and r["seed"] == 42 for r in runs)
+            and all(r["splits"] == "zbothx2" and r["fused_adam"] and r["indexed_ncc"] and r["seed"] == 42 for r in runs)
             and mesh["kernel"] == "vmapx1" and len(mesh["mesh_samples"]) == 16
             and all(k in mesh["verified"] for k in ("depth", "rgb", "vertices_rgb", "oriented_faces"))):
         raise ValueError(f"Unexpected Sprint configuration for {scene}")

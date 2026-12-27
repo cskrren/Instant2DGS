@@ -1,83 +1,75 @@
-# Instant2DGS · Sprint
+# Instant2DGS v1.0
 
-Reconstruct a triangle mesh from calibrated DTU images on one GPU. Sprint initializes 2D Gaussian disks with [InstantGS](https://github.com/jonggul2/InstantGS), refines their geometry with [GGGS](https://github.com/HKUST-SAIL/Gaussian-Splatting-with-Stochastic-Solids), then fuses continuous median depth maps into a CUDA TSDF. The three stages share GPU memory. No intermediate PLY is needed.
+**From calibrated images to a triangle mesh in 1.135 s** of mean algorithm time on 15 DTU scans, using one shared NVIDIA L20D per scene. Mean Chamfer distance: **0.5889 mm**, down **22.1%** from our original 2DGS reproduction.
 
-[Quick start](#quick-start) · [DTU scores](#dtu-results) · [Seven matched views](benchmarks/results/README.md#matched-views) · [Reproduction](benchmarks/README.md) · [V6 diagnostics](benchmarks/results/README.md#v6-diagnostics) · [Licenses](#licenses-and-citation)
+[Watch the comparison · 33.5 s](assets/v1/Instant2DGS.mp4) · [Quick start](#quick-start) · [DTU results](#dtu-results) · [Seven matched views](benchmarks/results/v1/README.md) · [Reproduction](benchmarks/README.md) · [Licenses](#licenses-and-citation)
 
-**0.5955 mm mean Chamfer on 15 DTU scans** · **1.158 s mean algorithm time** · **29.31 ms for mesh extraction** on shared NVIDIA L20D GPUs. The timing excludes setup, loading, saving and evaluation. See [how we measured it](#timing).
+[![Original 2DGS on the left and Instant2DGS v1.0 on the right, shown along the same camera path](assets/v1/teaser.webp)](assets/v1/Instant2DGS.mp4)
 
-[![Scan 65. The Sprint reconstructions retain the eye socket with fewer small ridges.](assets/scan65.webp)](assets/scan65.webp)
+*Matched camera orbits of the scored meshes. The video includes seven scans and synchronized detail crops. Playback speed does not represent training time.*
 
-*Scan 65, camera 23.* From left to right, the input photograph, original 2DGS, Sprint baseline and Sprint optimized. The lower row shows the same crop at native resolution.
+Instant2DGS initializes 2D Gaussian disks with [InstantGS](https://github.com/jonggul2/InstantGS), refines geometry with [GGGS](https://github.com/HKUST-SAIL/Gaussian-Splatting-with-Stochastic-Solids) and fuses continuous median depths into a CUDA TSDF. All three stages share GPU tensors.
 
-**Both Sprint versions include 800 GGGS updates.** The baseline (`v5old`) reproduces Sprint V4. The optimized version (`v5final`) uses a smaller sort buffer, a specialized backward kernel for frozen appearance and parallel rendering for mesh extraction. It is the V6 default. Both use the same 2D initialization schedule, depth estimator and TSDF resolution.
+**What's new.** The Sprint V7 four-optimization configuration (`v7f`) is now the default in `./sprint`. It queues large Gaussians separately, skips unused densification statistics, directly indexes image patches and rejects invalid NCC work early, and fuses Adam with the next activation. Earlier work belongs to the **[v0.x series](CHANGELOG.md)**: Sprint V4–V7 correspond to v0.4–v0.7. [Historical tables](benchmarks/results/README.md) retain the original experiment IDs.
 
 ## DTU results
 
-We used the [original 2DGS protocol](https://github.com/hbb1/2d-gaussian-splatting/tree/f3e3b9fa67bbd1c75e05167ff37391d8dab2a678/scripts/eval_dtu) and [DTU reference scans](https://roboimagedata.compute.dtu.dk/?page_id=36). Scores are measured on the same 15 scenes, weighted equally. All distances are in millimeters. Lower is better.
+We used the [original 2DGS evaluation scripts](https://github.com/hbb1/2d-gaussian-splatting/tree/f3e3b9fa67bbd1c75e05167ff37391d8dab2a678/scripts/eval_dtu) with [DTU reference scans](https://roboimagedata.compute.dtu.dk/?page_id=36). Each scan counts equally. Distances are in millimeters; lower is better.
 
 | Method | Mesh → scan ↓ | Scan → mesh ↓ | Chamfer ↓ |
 | --- | ---: | ---: | ---: |
-| Original 2DGS · 30,000 steps | 0.6992 | 0.8122 | 0.7557 |
-| Sprint baseline · `v5old` | 0.5647 | 0.6072 | 0.5860 |
-| **Sprint optimized · `v5final`** | **0.5859** | **0.6052** | **0.5955** |
+| [Original 2DGS](benchmarks/results/dtu.csv) · 30,000 steps | 0.6992 | 0.8122 | 0.7557 |
+| Instant2DGS v0.7 · previous default | 0.5828 | 0.6038 | 0.5933 |
+| **Instant2DGS v1.0** | **0.5795** | **0.5983** | **0.5889** |
 
-Sprint optimized reduced mean Chamfer by **21.2%** relative to our reproduction of original 2DGS and improved 14 of 15 scans. Scan 40 is the exception. The 174 additional V6 mesh scores are [diagnostics](benchmarks/results/README.md#v6-diagnostics) and are excluded from this table.
+v1.0 reduced error on **14 of 15 scans** relative to original 2DGS. Scan 40 was the exception.
 
 <details>
-<summary>Chamfer by scan · click a linked scan to inspect its reconstruction</summary>
+<summary>Chamfer by scan · Δ = v1.0 minus original 2DGS</summary>
 
-| Scan | Original 2DGS | Sprint baseline | Sprint optimized |
+| Scan | Original 2DGS | v1.0 | Δ (mm) |
 | --- | ---: | ---: | ---: |
-| [24](assets/scan24.webp) | 0.5086 | 0.4699 | 0.5015 |
-| 37 | 0.7996 | 0.6688 | 0.6913 |
-| [40](assets/scan40.webp) | 0.3634 | 0.3956 | 0.3964 |
-| 55 | 0.4344 | 0.3347 | 0.3451 |
-| 63 | 0.9171 | 0.7907 | 0.7794 |
-| [65](assets/scan65.webp) | 0.8568 | 0.5719 | 0.5949 |
-| 69 | 0.8199 | 0.5084 | 0.5134 |
-| [83](assets/scan83.webp) | 1.2756 | 1.1160 | 1.0855 |
-| [97](assets/scan97.webp) | 1.2026 | 1.1174 | 1.1310 |
-| [105](assets/scan105.webp) | 0.6480 | 0.5616 | 0.5521 |
-| 106 | 0.6693 | 0.5094 | 0.4933 |
-| [110](assets/scan110.webp) | 1.2679 | 0.6333 | 0.7420 |
-| 114 | 0.4322 | 0.3196 | 0.3182 |
-| 118 | 0.6610 | 0.3949 | 0.4018 |
-| 122 | 0.4789 | 0.3972 | 0.3873 |
+| [24](assets/v1/scan24.webp) | 0.5086 | 0.4328 | -0.0758 |
+| 37 | 0.7996 | 0.6696 | -0.1300 |
+| [40](assets/v1/scan40.webp) | 0.3634 | 0.4322 | +0.0688 |
+| 55 | 0.4344 | 0.3524 | -0.0820 |
+| 63 | 0.9171 | 0.7993 | -0.1179 |
+| [65](assets/v1/scan65.webp) | 0.8568 | 0.5945 | -0.2623 |
+| 69 | 0.8199 | 0.5066 | -0.3132 |
+| [83](assets/v1/scan83.webp) | 1.2756 | 1.0954 | -0.1801 |
+| [97](assets/v1/scan97.webp) | 1.2026 | 1.1184 | -0.0842 |
+| [105](assets/v1/scan105.webp) | 0.6480 | 0.5566 | -0.0914 |
+| 106 | 0.6693 | 0.4734 | -0.1959 |
+| [110](assets/v1/scan110.webp) | 1.2679 | 0.6842 | -0.5837 |
+| 114 | 0.4322 | 0.3142 | -0.1180 |
+| 118 | 0.6610 | 0.3966 | -0.2644 |
+| 122 | 0.4789 | 0.4070 | -0.0719 |
 
 </details>
 
-[Per-scan distances](benchmarks/results/dtu.csv) · [Times and disk counts](benchmarks/results/dtu_timings.csv) · [Complete gallery](benchmarks/results/README.md)
+### Matched views
 
-### Where the difference is visible
+[![Scan 65: photograph, original 2DGS and Instant2DGS with a crop of the eye socket](assets/v1/scan65.webp)](assets/v1/scan65.webp)
 
-[![Scan 110, camera 31. The Sprint meshes recover a continuous surface across the crossed legs.](assets/scan110.webp)](assets/scan110.webp)
+**Scan 65** · The orbital rim is smoother in v1.0. The two reconstructions still differ from the photograph inside the eye socket.
 
-**Scan 110** · The crossed legs are more complete in both Sprint runs. Fine detail on the reflective surface remains difficult. Sprint optimized scores 0.742 mm, compared with 1.268 mm for original 2DGS and 0.633 mm for the Sprint baseline.
+[![Scan 40: photograph and two reconstructions of the lintel and doorway](assets/v1/scan40.webp)](assets/v1/scan40.webp)
 
-[![Scan 40, camera 31. Original 2DGS preserves a sharper edge below the lintel.](assets/scan40.webp)](assets/scan40.webp)
-
-**Scan 40** · Original 2DGS preserves a sharper edge under the lintel. Its Chamfer is 0.363 mm versus 0.396 mm for the optimized version. Other failure cases include the [metal lid in Scan 97](assets/scan97.webp) and [a hole at the nose in Scan 105](assets/scan105.webp). The previews use the scored meshes with identical cameras, flat normals and no smoothing.
+**Scan 40** · Original 2DGS preserves a straighter edge at the opening and scores 0.3634 mm versus 0.4322 mm. [Inspect all seven scans](benchmarks/results/v1/README.md) with identical cameras, lighting and crops.
 
 ### Timing
 
-| Stage | [Sprint baseline](benchmarks/results/baseline_timings.csv) | [Sprint optimized](benchmarks/results/dtu_timings.csv) |
+| Stage | v0.7 | v1.0 |
 | --- | ---: | ---: |
-| 2D initialization · 640 schedule | 598.52 ms | 590.75 ms |
-| GGGS refinement · 800 updates | 593.49 ms | 536.88 ms |
-| Copy refined geometry back to disks | 1.24 ms | 1.24 ms |
-| Render, mask, fuse and extract triangles | 59.71 ms | 29.31 ms |
-| **Algorithm total** | **1.253 s** | **1.158 s** |
+| 2D initialization · 640 schedule | 622.96 ms | 622.96 ms |
+| GGGS · 800 updates | 554.90 ms | 480.47 ms |
+| Geometry copy | 1.32 ms | 1.24 ms |
+| Render, mask, fuse and extract | 30.65 ms | 30.55 ms |
+| **Algorithm total** | **1.210 s** | **1.135 s** |
 
-These are independent runs on shared L20D GPUs, one GPU per scene. For the optimized run, 14 scenes started at 98–100% GPU utilization and one at 0%. Each total combines one initialization, the median of three reset refinements, the parameter copy and the median of warmed mesh runs (five for the baseline, 16 for the optimized version). It excludes SfM, data preparation, compilation, CUDA graph capture, warmup, mesh packing, final host transfer, file I/O, component filtering and scoring.
+v1.0 was faster on all 15 scans, cutting refinement time by **13.41%** and total time by **6.15%**. The mean saving was 74.40 ms (95% paired bootstrap interval: 67.59–81.65 ms). The small Chamfer change versus v0.7 was inconclusive: −0.00440 mm, interval [−0.01412, +0.00431] mm. The original 2DGS comparison is for geometry only.
 
-In [separate paired measurements](benchmarks/results/README.md#paired-timings), the 800-step refinement went from 595.48 to 555.43 ms. On identical refined models, mesh extraction went from 57.33 to 29.31 ms. We verified identical RGB bytes, depth bits, vertices, colors and oriented faces across 855 views, allowing face rows to be written in a different order.
-
-### Accuracy and repeatability
-
-In independent runs the optimized version had lower error on six scans and higher error on nine. Mean Chamfer increased by 0.0096 mm (1.6%) compared with the Sprint baseline. Scans 110 and 24 accounted for 97.7% of the net increase. Their historical initializations were unavailable for replay.
-
-With initialization shared within each group, the [V6 ablation](benchmarks/results/v6/summary.csv) measured a change of −0.00123 mm, with a 95% paired bootstrap interval of [−0.00651, +0.00490] mm. The experiment did not establish a consistent accuracy change. With fixed accumulation order, adjusting sort capacity preserved geometry bit for bit on all 15 scans. The specialized backward kernel changed the final geometry on nine. Floating-point differences can accumulate over 800 updates.
+These are shared L20D measurements at 98–100% initial utilization. Each scan reused one initialization across variants on the same GPU. We excluded data loading, setup, graph capture, warmup, saving and evaluation. [Protocol, raw rounds and per-scan results](benchmarks/results/v1/README.md#measurement-protocol).
 
 ## Quick start
 
@@ -86,6 +78,7 @@ Use x86-64 Linux, one visible NVIDIA GPU (compute capability 8.0 or newer), a CU
 ```bash
 git clone https://github.com/cskrren/Instant2DGS.git
 cd Instant2DGS
+git checkout v1.0
 git clone https://github.com/HKUST-SAIL/Gaussian-Splatting-with-Stochastic-Solids.git refinement/official
 git -C refinement/official checkout 23b418c2f0f19b30b251acad6fe13445dae968c7
 
@@ -119,6 +112,9 @@ Use `SPRINT_OUT` to relocate outputs. Each run uses fresh paths to prevent overw
 ### Controls
 
 ```bash
+# Run the v0.7 default without the four v1.0 optimizations
+GG_LEGACY=1 ./sprint scan24
+
 # Keep the faster sort and mesh path, use the earlier backward kernel
 GG_FROZEN=0 GG_AUTO_SORT=1 ./sprint scan24
 
@@ -132,7 +128,7 @@ GG_LANES=3 ./sprint scan105
 python tests/check_results.py
 ```
 
-The default freezes appearance and skips unused appearance gradient writes. `GG_FROZEN=0` keeps appearance frozen but uses the earlier gradient implementation. It adds about 29 ms in the paired test. GPU atomics can still vary between runs. See [benchmark and diagnostic commands](benchmarks/README.md) for full reproduction.
+The v1.0 path requires fixed-count, direct, untied refinement with frozen appearance. Diagnostics, tracing and incompatible switches such as `GG_FROZEN=0` use the earlier kernels. The per-run `speed.jsonl` records `splits=zbothx2`, `indexed_ncc=true` and `fused_adam=true` for v1.0. See [benchmark commands](benchmarks/README.md).
 
 ## Licenses and citation
 

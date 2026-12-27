@@ -1,8 +1,8 @@
 # Reproduce the DTU benchmark
 
-[Build Sprint](../README.md#quick-start) · [Published results and gallery](results/README.md) · [Scoring code](score_dtu.py) · [V6 diagnostics](#v6-diagnostics)
+[Build Sprint](../README.md#quick-start) · [Published results and gallery](results/v1/README.md) · [Scoring code](score_dtu.py) · [V6 diagnostics](#v6-diagnostics)
 
-V6 keeps the production configuration that produced `v5final`. Each scan is trained separately. The tables distinguish independent retraining, timing on paired inputs and numerical diagnostics. We used Linux x86-64, Python 3.10, PyTorch 2.8.0+cu128, CUDA Toolkit 12.9 and the Open3D 0.19 CPU bindings. The [Conda spec](../environment.yml) targets Python 3.11 and CUDA 12.9. Install the [additional packages](requirements.txt) before building the refinement stage. Commands below use Bash from the repository root unless a different checkout is specified.
+v1.0 enables the four V7 optimizations. The [v0.x archive](results/README.md) retains the older run labels. Each scan is trained separately. The tables distinguish independent retraining, timing on paired inputs and numerical diagnostics. We used Linux x86-64, Python 3.10, PyTorch 2.8.0+cu128, CUDA Toolkit 12.9 and the Open3D 0.19 CPU bindings. The [Conda spec](../environment.yml) targets Python 3.11 and CUDA 12.9. Install the [additional packages](requirements.txt) before building the refinement stage. Commands below use Bash from the repository root unless a different checkout is specified.
 
 ## Data
 
@@ -37,20 +37,22 @@ Only the pinned evaluation scripts are needed for scoring. To train the original
 
 ## Production comparison
 
+The commands here perform fresh independent fits and validate mesh parity against the older renderer. They use 16 timed mesh pairs. The [published comparison](results/v1/README.md#measurement-protocol) instead measures four alternating rounds on shared initializations, with five timed extractions per round. For the previous default on a single scan use `GG_LEGACY=1 ./sprint scan24 previous`.
+
 Run [full_eval.py](../full_eval.py) with a fresh label. It validates every score and saves a CSV under `SPRINT_OUT`. Use `--scans` to assign disjoint subsets to processes on separate GPUs.
 
 ```bash
 # All 15 scans, one at a time on the selected GPU
-python full_eval.py v5final
+python full_eval.py release10
 
 # Rebuild the table from those saved runs
-python full_eval.py v5final --summary-only
+python full_eval.py release10 --summary-only
 
 # Or run a subset with a new label
 python full_eval.py subset --scans 24 40 65
 ```
 
-Single-scan equivalent and the two paired checks
+Single-scan equivalent and two historical v0.x diagnostic checks
 
 ```bash
 EVAL=1 GG_COMPARE=1 REPS=3 MESH_REPS=16 MESH_WARMUP=2 ./sprint scan24 paired
@@ -90,9 +92,9 @@ python -m benchmarks.score_dtu --repo "$REF" --data "$DTU" --gt "$DTU_GT" --seed
 
 The baseline already includes connected-component filtering. Sprint invokes the same scorer with `--raw` to retain the largest triangle component before culling. The scorer runs the external 2DGS mask and distance scripts with a fixed sampling seed, explicit vertex remapping and OpenCV dilation using the original disk footprint. It records the evaluator's file hashes. The results use DTU millimeters after scale recovery.
 
-## Matched previews
+## Archived v0.x previews
 
-Reproduce the Sprint V4 baseline (`v5old`) with the following command. For the seven published sheets, repeat for scans 24, 40, 65, 83, 97, 105 and 110. Use the scored `v5final` and reference outputs from above.
+Reproduce the Sprint V4 baseline (`v5old`) with the following command. For the seven published sheets, repeat for scans 24, 40, 65, 83, 97, 105 and 110. Use the reference outputs above and generate the v0.6 configuration with `GG_LEGACY=1 EVAL=1 ./sprint scan24 v5final`.
 
 ```bash
 EVAL=1 REPS=3 MESH_REPS=5 MESH_WARMUP=2 GG_AUTO_SORT=0 GG_FROZEN=0 GG_BACKEND=legacy \

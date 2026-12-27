@@ -69,6 +69,7 @@ def generate(source, out, ordered):
     variants = {
         "zfastx2": ("thin", "quick"),
         "zfixedx2": ("thin", "quick", "frozen"),
+        "zbothx2": ("thin", "quick", "frozen", "queue", "nostat"),
         "zfullx1": ("quick",),
         "vmapx1": ("quick", "maponly"),
         "vsmallx1": ("quick", "maponly", "shortspill"),

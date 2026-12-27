@@ -22,7 +22,10 @@ assert Path(raster.__file__).parents[1].name.startswith('capture')
 variants=os.getenv("DENSE_VARIANTS","")
 use_joint=os.getenv("JOINT","0")=="1"
 if variants or use_joint:
-    from joint import joint_loss
+    if os.getenv("SPLITS") == "zbothx2":
+        from ncc_v7 import joint_loss
+    else:
+        from joint import joint_loss
 lib=ct.CDLL(str(root/'libjoint.so'))
 ptr=ct.c_void_p
 for f in (lib.prep,lib.step,lib.patch,lib.gate,lib.normals,lib.target):f.restype=None
@@ -49,6 +52,14 @@ def run(scene,tag,steps=500,div=1,stride=4,*,disks=None,return_model=False,live=
     floor=float(os.getenv('GG_FLOOR','1'))
     tied=os.getenv("GG_TIED","0")=="1"
     step_fn,step_args=lib.step,()
+    fused_adam = os.environ.get("SPLITS") == "zbothx2"
+    if fused_adam:
+        if tied or variants or not use_joint or stride != 1 or os.getenv("GG_DIRECT") != "1":
+            raise ValueError("v1.0 requires fixed-count direct joint refinement")
+        optimizer = ct.CDLL(str(root / "libadam_v7.so"))
+        step_fn = optimizer.step
+        step_fn.restype = None
+        step_fn.argtypes = [ptr, ct.c_int] + [ptr] * 15
     if tied:
         if disks is None:raise ValueError('GG_TIED needs a two-scale disk initialization')
         disk_lib=ct.CDLL(str(root/'libdisk.so'))
@@ -175,7 +186,7 @@ def run(scene,tag,steps=500,div=1,stride=4,*,disks=None,return_model=False,live=
         ref.full_proj_transform=row[16:32].view(4,4)
         ref.camera_center=row[32:35]
         bg=row[53:59]; phase=bg[3:4].long(); bank=row[59:60].long()
-        launch(lib.prep,psize,s,o,q,filter3,sca,opa,qu)
+        if not fused_adam:launch(lib.prep,psize,s,o,q,filter3,sca,opa,qu)
         if detail:marks[1].record()
         if direct:
             pack,ctx=launch_forward(ref,stub,bg,ds.kernel_size)
@@ -241,6 +252,8 @@ def run(scene,tag,steps=500,div=1,stride=4,*,disks=None,return_model=False,live=
         if direct:grads=launch_backward(ctx,cg,dg,ng)
         else:grads=torch.autograd.grad((col,d,norm),(xyz,sca,opa,qu),grad_outputs=(cg,dg,ng))
         if detail:marks[7].record()
+        if fused_adam and any(t.data_ptr()%16 for t in (q,qu,grads[3],mom,var)):
+            raise ValueError("Fused Adam requires 16-byte aligned quaternion buffers")
         launch(step_fn,psize,xyz,s,o,q,filter3,sca,opa,qu,*[g.contiguous() for g in grads],mom,var,row[47:53],*step_args)
         if detail:marks[8].record()
         counter.add_(1)
@@ -284,6 +297,7 @@ def run(scene,tag,steps=500,div=1,stride=4,*,disks=None,return_model=False,live=
         def capture(size):
             os.environ["GG_CAP"]=str(size)
             reset()
+            if fused_adam:launch(lib.prep,psize,s,o,q,filter3,sca,opa,qu)
             t0=now()
             for i in range(3):one()
             graph=torch.cuda.CUDAGraph()
@@ -338,6 +352,9 @@ def run(scene,tag,steps=500,div=1,stride=4,*,disks=None,return_model=False,live=
                 reset()
                 free_before=torch.cuda.mem_get_info()[0]
                 start=now()
+                # Adam prepares the next step. Seed the first step after every reset,
+                # including capacity retries, and charge it to the measured interval.
+                if fused_adam:launch(lib.prep,psize,s,o,q,filter3,sca,opa,qu)
                 for graph,length in blocks:
                     for _ in range(length):graph.replay()
                 elapsed+=now()-start
@@ -360,7 +377,7 @@ def run(scene,tag,steps=500,div=1,stride=4,*,disks=None,return_model=False,live=
                 taper=taper,normal=normal_w,color=color_w,ncc=ncc_w,threshold=threshold,gate=tol,
                 fallback=fallback,nearest=count,cache_version=2,gaussians=psize,fused=fused,stratify=stratify)
             rec.update(init='2d' if disks is not None else '3d',thickness=thickness if disks is not None else None,
-                       floor=floor if disks is not None else None,plan=plan,tied=tied,direct=direct)
+                       floor=floor if disks is not None else None,plan=plan,fused_adam=fused_adam,indexed_ncc=fused_adam,tied=tied,direct=direct)
             if retry:rec['sort_retry']=retry
             print(rec,flush=True)
             for x in (xyz,s,o,q,trace):assert torch.isfinite(x).all()

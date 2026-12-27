@@ -1,4 +1,6 @@
-# DTU results and matched views
+# v0.x archive · DTU results and matched views
+
+[Current v1.0 results and film](v1/README.md). V4, V5 and V6 below are historical experiment names.
 
 [Project](../../README.md) · [Scan scores](dtu.csv) · [Sprint timing](dtu_timings.csv) · [Matched views](#matched-views) · [Paired timings](#paired-timings) · [V6 diagnostics](#v6-diagnostics)
 

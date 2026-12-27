@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "Please cite InstantGS, 2D Gaussian Splatting and GGGS as well as this implementation."
 title: "Instant2DGS"
 type: software
+version: "1.0.0"
 authors:
   - name: "Instant2DGS contributors"
 repository-code: "https://github.com/cskrren/Instant2DGS"
