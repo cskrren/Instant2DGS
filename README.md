@@ -1,12 +1,14 @@
 # Instant2DGS v1.0
 
+<p align="center"><strong>Mean training time · DTU 15</strong><br>Original 2DGS: <strong>1,322.72 s</strong> &nbsp; vs &nbsp; Instant2DGS v1.0: <strong>1.103 s</strong></p>
+
 **From calibrated images to a triangle mesh in 1.135 s** of mean algorithm time on 15 DTU scans, using one shared NVIDIA L20D per scene. Mean Chamfer distance: **0.5889 mm**, down **22.1%** from our original 2DGS reproduction.
 
 [Watch the comparison · 33.5 s](assets/v1/Instant2DGS.mp4) · [Quick start](#quick-start) · [DTU results](#dtu-results) · [Seven matched views](benchmarks/results/v1/README.md) · [Reproduction](benchmarks/README.md) · [Licenses](#licenses-and-citation)
 
 [![Original 2DGS on the left and Instant2DGS v1.0 on the right, shown along the same camera path](assets/v1/teaser.webp)](assets/v1/Instant2DGS.mp4)
 
-*Matched camera orbits of the scored meshes. The video includes seven scans and synchronized detail crops. Playback speed does not represent training time.*
+*Matched camera orbits of the scored meshes. The video includes seven scans and synchronized detail crops. Top center: training time per scan, original 2DGS on the left and v1.0 on the right. Playback speed is for inspection.*
 
 Instant2DGS initializes 2D Gaussian disks with [InstantGS](https://github.com/jonggul2/InstantGS), refines geometry with [GGGS](https://github.com/HKUST-SAIL/Gaussian-Splatting-with-Stochastic-Solids) and fuses continuous median depths into a CUDA TSDF. All three stages share GPU tensors.
 
@@ -67,7 +69,7 @@ v1.0 reduced error on **14 of 15 scans** relative to original 2DGS. Scan 40 was 
 | Render, mask, fuse and extract | 30.65 ms | 30.55 ms |
 | **Algorithm total** | **1.210 s** | **1.135 s** |
 
-v1.0 was faster on all 15 scans, cutting refinement time by **13.41%** and total time by **6.15%**. The mean saving was 74.40 ms (95% paired bootstrap interval: 67.59–81.65 ms). The small Chamfer change versus v0.7 was inconclusive: −0.00440 mm, interval [−0.01412, +0.00431] mm. The original 2DGS comparison is for geometry only.
+v1.0 was faster on all 15 scans, cutting refinement time by **13.41%** and total time by **6.15%**. The mean saving was 74.40 ms (95% paired bootstrap interval: 67.59–81.65 ms). The small Chamfer change versus v0.7 was inconclusive: −0.00440 mm, interval [−0.01412, +0.00431] mm. [Training times](benchmarks/results/v1/training.csv) exclude mesh extraction for both methods. The original 30,000-step runs and v1.0 runs had different shared GPU loads; the observed times do not establish a fixed speedup.
 
 These are shared L20D measurements at 98–100% initial utilization. Each scan reused one initialization across variants on the same GPU. We excluded data loading, setup, graph capture, warmup, saving and evaluation. [Protocol, raw rounds and per-scan results](benchmarks/results/v1/README.md#measurement-protocol).
 
