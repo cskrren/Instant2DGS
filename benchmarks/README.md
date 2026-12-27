@@ -43,6 +43,10 @@ Run [full_eval.py](../full_eval.py) with a fresh label. It writes a CSV under `S
 python full_eval.py baseline
 python full_eval.py baseline --summary-only
 
+# Optional higher-resolution fusion; use the same grid for summary
+python full_eval.py fine --grid 768
+python full_eval.py fine --grid 768 --summary-only
+
 # Reproduce the unfiltered v1.0 path
 python full_eval.py release10 --v1
 python full_eval.py release10 --v1 --summary-only
@@ -50,7 +54,9 @@ python full_eval.py release10 --v1 --summary-only
 
 The default run checks RGB, depth and rendered normals between the pipeline and reference renderer, applies the same dual-axis SelfFence mask rule to each, then checks mesh vertices, colors and oriented faces. The v1.0 path skips normals and filtering. Use the same mode for training and summary; the script rejects mismatched records.
 
-Each run uses an independent fit per scan and 16 timed mesh pairs. The [published timing protocol](results/v1/README.md#measurement-protocol) uses four rounds with five mesh extractions each. Both use half-resolution RGB, the 640-step initialization schedule, 800 geometry updates and a 512³ TSDF.
+The half-resolution pipeline accepts `GG_TSDF_GRID=512` (default), `768` or `1024` via `./sprint`. The grid spans 2.048 scene units. Truncation is 4 voxels at 512 and 768, and 4.5 at 1024. RGB-D rendering and training are unchanged. The dense field, color and index arrays alone allocate about 1.5, 5.1 or 12 GiB respectively, in addition to model and rendering memory. Evaluation records the grid and filter in the CSV, and the grid and truncation in `live.json`.
+
+Each run uses an independent fit per scan and 16 timed mesh pairs. The [published timing protocol](results/v1/README.md#measurement-protocol) uses four rounds with five mesh extractions each. Both default to half-resolution RGB, the 640-step initialization schedule, 800 geometry updates and a 512³ TSDF.
 
 ## Original 2DGS
 

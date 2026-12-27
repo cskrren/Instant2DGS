@@ -52,7 +52,7 @@ Place the [DTU inputs](benchmarks/README.md#data) under `data/DTU/`, then run:
 ./sprint scan24
 ```
 
-Find the mesh in `output/sprint/meshes/scan24/`. The default half-resolution pipeline now applies [SelfFence](https://arxiv.org/abs/2612.38340) before TSDF fusion. It rejects grazing views and inconsistent normals, which can leave gaps in sparsely observed regions. Use `GG_SELFFENCE=0 ./sprint scan24` for the unfiltered v1.0 behavior shown above. [Benchmark instructions](benchmarks/README.md)
+Find the mesh in `output/sprint/meshes/scan24/`. The default half-resolution pipeline now applies [SelfFence](https://arxiv.org/abs/2612.38340) before TSDF fusion. It rejects grazing views and inconsistent normals, which can leave gaps in sparsely observed regions. Use `GG_SELFFENCE=0 ./sprint scan24` for the unfiltered v1.0 behavior shown above. For finer geometry, run `GG_TSDF_GRID=768 ./sprint scan24`. This changes only TSDF fusion and requires more GPU memory. [Benchmark instructions](benchmarks/README.md)
 
 ## Citation
 

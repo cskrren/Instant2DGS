@@ -69,6 +69,8 @@ def measure(solid,render,cams,bg,packed,out):
     if filter_depth:
         from selffence import camera_rays, depth_mask
         rays = camera_rays(packed, solid.size)
+    grid = int(os.getenv('GG_TSDF_GRID', '512'))
+    trunc_voxels = 4.5 if grid == 1024 else 4.0
     rows = [[],[]]
     def once(index,output):
         obj = reference if index else solid
@@ -83,7 +85,7 @@ def measure(solid,render,cams,bg,packed,out):
             keep = depth_mask(depth, rays, obj.normals)
             depth.masked_fill_(~keep, 0.)
         rendered = now()
-        stats = fuse_gpu(dll,packed,depth,rgb,np.zeros(3),2.048,512,4.,1,output,start=rendered)
+        stats = fuse_gpu(dll,packed,depth,rgb,np.zeros(3),2.048,grid,trunc_voxels,1,output,start=rendered)
         return dict(render_s=rendered-start,integrate_s=stats['integrate_s'],extract_s=stats['extract_s'],
                     mesh_s=rendered-start+stats['integrate_s']+stats['extract_s'],
                     vertices=stats['vertices'],faces=stats['faces'])
@@ -105,7 +107,7 @@ def measure(solid,render,cams,bg,packed,out):
                     vertices=samples[-1]['vertices'],faces=samples[-1]['faces'],views=len(cams))
 
     result = summary(rows[0])
-    result['patch'] = patch
+    result.update(patch=patch, grid=grid, trunc_voxels=trunc_voxels)
     result['selffence'] = filter_depth
     if hasattr(solid,'lanes'):
         result.update(lanes=solid.n,kernel=solid.key,priority=solid.priority,capacity=solid.cap,
