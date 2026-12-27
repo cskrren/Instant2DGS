@@ -629,3 +629,63 @@ extern "C" int emit_cells(const uint8_t *valid, int n, const int *ends,
         reinterpret_cast<const unsigned *>(valid), words, ends, cells);
     return cudaGetLastError();
 }
+
+// SelfFence needs only one order statistic per view. For finite, nonnegative
+// angles, unsigned float bits have the same ordering as the angle itself.
+namespace {
+constexpr int tiles = 32;
+__global__ void angleBins(const float* angles, const bool* valid, int pixels,
+                          const unsigned* prefix, int shift, int* bins) {
+    __shared__ int counts[256];
+    int lane = threadIdx.x, view = blockIdx.y;
+    counts[lane] = 0;
+    __syncthreads();
+    unsigned mask = shift == 24 ? 0u : ~0u << (shift + 8);
+    unsigned target = shift == 24 ? 0u : prefix[view];
+    for (int i = blockIdx.x * 256 + lane; i < pixels; i += tiles * 256) {
+        size_t idx = size_t(view) * pixels + i;
+        unsigned key = __float_as_uint(angles[idx]);
+        if (valid[idx] && (key & mask) == target)
+            atomicAdd(&counts[(key >> shift) & 255], 1);
+    }
+    __syncthreads();
+    bins[(view * tiles + blockIdx.x) * 256 + lane] = counts[lane];
+}
+
+__global__ void selectBin(const int* bins, int* ranks, unsigned* prefix, int shift) {
+    int view = blockIdx.x, lane = threadIdx.x;
+    __shared__ int sums[256], rank;
+    __shared__ unsigned previous;
+    int count = 0;
+    for (int i = 0; i < tiles; ++i)
+        count += bins[(view * tiles + i) * 256 + lane];
+    if (!lane) {
+        rank = ranks[view];
+        previous = shift == 24 ? 0u : prefix[view];
+    }
+    sums[lane] = count;
+    __syncthreads();
+    for (int delta = 1; delta < 256; delta *= 2) {
+        int add = lane >= delta ? sums[lane - delta] : 0;
+        __syncthreads();
+        sums[lane] += add;
+        __syncthreads();
+    }
+    int below = sums[lane] - count;
+    if (below <= rank && rank < sums[lane]) {
+        ranks[view] = rank - below;
+        prefix[view] = previous | (unsigned(lane) << shift);
+    } else if (!lane && !sums[255]) {
+        prefix[view] = 0; // empty view: threshold is overridden by caller
+    }
+}
+}
+
+extern "C" int angle_median(const float* angles, const bool* valid, int views, int pixels,
+                            int* ranks, unsigned* prefix, int* bins, cudaStream_t stream) {
+    for (int shift = 24; shift >= 0; shift -= 8) {
+        angleBins<<<dim3(tiles, views), 256, 0, stream>>>(angles, valid, pixels, prefix, shift, bins);
+        selectBin<<<views, 256, 0, stream>>>(bins, ranks, prefix, shift);
+    }
+    return cudaGetLastError();
+}

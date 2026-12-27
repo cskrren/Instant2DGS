@@ -83,3 +83,7 @@ python -m benchmarks.score_dtu --repo "$REF" --data "$DTU" --gt "$DTU_GT" --seed
 ```
 
 The baseline already includes connected-component filtering. Sprint invokes the same scorer with `--raw` to retain the largest triangle component before culling. The scorer runs the external 2DGS mask and distance scripts with a fixed sampling seed, explicit vertex remapping and OpenCV dilation using the original disk footprint. It records the evaluator's file hashes. The results use DTU millimeters after scale recovery.
+
+### Mesh export timing
+
+For saved meshes, `half.export.through_write_s` in `live.json` measures a single export from rendering through PLY file close, including SelfFence, fusion, extraction, packing and transfer. `pack_s`, `transfer_s` (host wait) and `write_s` are recorded separately. The existing `mesh_s` excludes packing and I/O. Disk cache and system load affect write time; there is no forced fsync. With `GG_COMPARE=1`, the reference path uses the original full sort to check the CUDA median selection against the final mesh.

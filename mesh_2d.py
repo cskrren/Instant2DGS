@@ -40,6 +40,7 @@ def load_cuda(patch=32):
     mod = ct.CDLL(str(lib))
     mod.patch = patch
     p, i, f = ct.c_void_p, ct.c_int, ct.c_float
+    mod.angle_median.argtypes = [p, p, i, i, p, p, p, p]
     mod.pack_maps.argtypes = [p, p, p, i, i, i, f, f, p]
     mod.mask_blocks.argtypes = [p, p, i, i, i, Grid, i, p, p, p, p]
     mod.fuse.argtypes = [p, p, p, i, i, i, Grid, f, i, p, i, p, p, p, p]

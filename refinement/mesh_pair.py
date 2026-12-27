@@ -72,6 +72,7 @@ def measure(solid,render,cams,bg,packed,out):
     grid = int(os.getenv('GG_TSDF_GRID', '512'))
     trunc_voxels = 4.5 if grid == 1024 else 4.0
     rows = [[],[]]
+    export = {}
     def once(index,output):
         obj = reference if index else solid
         dll = libs[index]
@@ -82,10 +83,13 @@ def measure(solid,render,cams,bg,packed,out):
             depth,rgb = obj.maps(cams)
         depth.masked_fill_(bg,0.)
         if filter_depth:
-            keep = depth_mask(depth, rays, obj.normals)
+            keep = depth_mask(depth, rays, obj.normals, None if index else dll)
             depth.masked_fill_(~keep, 0.)
         rendered = now()
         stats = fuse_gpu(dll,packed,depth,rgb,np.zeros(3),2.048,grid,trunc_voxels,1,output,start=rendered)
+        if output is not None and not index:
+            export.update({k: stats[k] for k in ('pack_s', 'transfer_s', 'write_s')})
+            export['through_write_s'] = rendered - start + stats['total_s']
         return dict(render_s=rendered-start,integrate_s=stats['integrate_s'],extract_s=stats['extract_s'],
                     mesh_s=rendered-start+stats['integrate_s']+stats['extract_s'],
                     vertices=stats['vertices'],faces=stats['faces'])
@@ -128,4 +132,6 @@ def measure(solid,render,cams,bg,packed,out):
                 if check!=fingerprint(out):
                     raise RuntimeError('Mesh vertices, colors or oriented faces changed')
                 result['verified'].update(check)
+    if export:
+        result['export'] = export
     return result
