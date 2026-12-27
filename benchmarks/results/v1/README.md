@@ -1,16 +1,14 @@
-# Instant2DGS v1.0 · DTU
+# Instant2DGS v1.0 vs. original 2DGS
 
-[Project](../../../README.md) · [Comparison film](../../../assets/v1/Instant2DGS.mp4) · [Original 2DGS scores](../dtu.csv) · [Per-scan data](scenes.csv) · [Timing rounds](rounds.csv) · [Paired differences](paired.csv)
+[Project](../../../README.md) · [Video](../../../assets/v1/Instant2DGS.mp4) · [Per-scan comparison](comparison.csv) · [Reproduction](../../README.md)
 
 ## Measurement protocol
 
-The [training-time overlay](training.csv) compares the [original 30,000-step training loop](https://github.com/cskrren/Instant2DGS/blob/v0.3/benchmarks/results/dtu_timings.csv) (`reference_train_s`) with the median of initialization plus refinement across four v1.0 rounds per scan. Neither includes the mesh stage, geometry copy or file writes. The final frame reports the equal-weight means over 15 scans, not just the seven shown. Both sets ran on shared NVIDIA L20D GPUs at different loads.
+We averaged the 15 DTU scans equally. Chamfer is the mean of mesh-to-scan and scan-to-mesh distances after the original 2DGS mask and distance evaluation (seed 0). Instant2DGS had lower Chamfer on 14 scans; original 2DGS had lower Chamfer on Scan 40.
 
-The release tables select two paths from a six-configuration experiment: the previous Sprint default (`v7`, here v0.7) and the four optimizations together (`v7f`, here v1.0). The v0.7 name describes the experimental configuration; the last published source before v1.0 was v0.6. The original 2DGS rows use `ref` in the [archived CSV](../dtu.csv). See [reference reproduction](../../README.md#original-2dgs).
-
-Each of 15 scans ran on one shared L20D. We restored the same initialized tensors before each refinement, checked by SHA-256. Four rounds rotated and reversed the order of the variants. A round counts one 640-schedule initialization, median time over three reset 800-step refinements, a geometry copy, and median time over five extractions after two warmups. We report the median of four totals for each scan and the unweighted mean over scans. Stage medians need not sum to the median total. No training or view sort overflow occurred. Times exclude data loading, setup, graph capture, warmup, saving, filtering and scoring.
-
-One mesh per scan and configuration was evaluated from the third refinement of round one. We used half-resolution continuous median depth, a 512³ CUDA TSDF, the original DTU masks and scoring seed 0. Chamfer is the mean of the two directed distances. The paired intervals resample 15 scans with replacement 10,000 times (seed 42); they do not measure variation over new initializations. v1.0 improved on v0.7 on eight scans and regressed on seven. Use `python tests/check_results.py` to verify the tables and stills offline.
+- **Training:** The video compares the original 30,000-step loop with 2D initialization plus 800 GGGS updates. Both used shared NVIDIA L20D GPUs under different loads. The overlay shows per-scan times; the final frame averages all 15 scans.
+- **Mesh:** Original 2DGS rendered RGB-D on an idle L20D and fused it with Open3D on CPU. Instant2DGS rendered continuous median depth and fused a 512³ TSDF on a shared L20D. These are separate measurements, not a controlled speedup test.
+- **Instant2DGS total:** Each round counts initialization, the median of three reset refinements, geometry transfer and the median of five mesh extractions after two warmups. We took the median of four rounds per scan. Stage medians need not sum to the total. Setup, graph capture, warmup, file I/O, filtering and scoring are excluded.
 
 ## Matched views
 

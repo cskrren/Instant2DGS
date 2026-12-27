@@ -1,8 +1,8 @@
 # Reproduce the DTU benchmark
 
-[Build Sprint](../README.md#quick-start) · [Published results and gallery](results/v1/README.md) · [Scoring code](score_dtu.py) · [V6 diagnostics](#v6-diagnostics)
+[Quick start](../README.md#quick-start) · [Results and gallery](results/v1/README.md) · [Scoring code](score_dtu.py)
 
-v1.0 enables the four V7 optimizations. The [v0.x archive](results/README.md) retains the older run labels. Each scan is trained separately. The tables distinguish independent retraining, timing on paired inputs and numerical diagnostics. We used Linux x86-64, Python 3.10, PyTorch 2.8.0+cu128, CUDA Toolkit 12.9 and the Open3D 0.19 CPU bindings. The [Conda spec](../environment.yml) targets Python 3.11 and CUDA 12.9. Install the [additional packages](requirements.txt) before building the refinement stage. Commands below use Bash from the repository root unless a different checkout is specified.
+Run commands from the repository root. Use a separate environment for [original 2DGS](#original-2dgs).
 
 ## Data
 
@@ -35,36 +35,16 @@ EVAL=1 ./sprint scan24 --check-data
 
 Only the pinned evaluation scripts are needed for scoring. To train the original baseline, also follow the [reference installation instructions](https://github.com/hbb1/2d-gaussian-splatting#installation) in a separate environment. Avoid putting either upstream repository on the global Python import path because the projects share module names.
 
-## Production comparison
+## Instant2DGS v1.0
 
-The commands here perform fresh independent fits and validate mesh parity against the older renderer. They use 16 timed mesh pairs. The [published comparison](results/v1/README.md#measurement-protocol) instead measures four alternating rounds on shared initializations, with five timed extractions per round. For the previous default on a single scan use `GG_LEGACY=1 ./sprint scan24 previous`.
-
-Run [full_eval.py](../full_eval.py) with a fresh label. It validates every score and saves a CSV under `SPRINT_OUT`. Use `--scans` to assign disjoint subsets to processes on separate GPUs.
+Run [full_eval.py](../full_eval.py) with a fresh label. It writes a CSV under `SPRINT_OUT`. Use `--scans 24 40 65` for a subset.
 
 ```bash
-# All 15 scans, one at a time on the selected GPU
 python full_eval.py release10
-
-# Rebuild the table from those saved runs
 python full_eval.py release10 --summary-only
-
-# Or run a subset with a new label
-python full_eval.py subset --scans 24 40 65
 ```
 
-Single-scan equivalent and two historical v0.x diagnostic checks
-
-```bash
-EVAL=1 GG_COMPARE=1 REPS=3 MESH_REPS=16 MESH_WARMUP=2 ./sprint scan24 paired
-GG_REFINE_AB=1 REPS=8 ./sprint scan24 refineAB
-EVAL=1 GG_QUALITY_AB=1 GG_SEED=42 ./sprint scan24 qualityAB
-```
-
-- **Initialization.** All cameras, half-resolution RGB. The 640 schedule performs 639 optimizer updates and passes the unquantized GPU tensors to GGGS. The labels on the exported disk and GGGS checkpoints identify their respective schedules. The saved disk model already contains the refined positions, rotations, opacity and two tangent scales.
-- **Refinement.** The 800 updates optimize geometry with frozen appearance, visibility gating, patch correlation, RGB and normal terms. The [sort profiles](../refinement/train_caps.py) use empirical DTU capacities. A capacity overflow resets the optimizer and replays training at the higher limit. A second overflow aborts the run. Wasted replay time counts toward the refinement total.
-- **Mesh.** The default renders continuous median camera depth at 389 × 291 with up to six GPU streams. It masks the background using the resized alpha channel and fuses a 512³ TSDF centered at the origin with extent 2.048, voxel size 0.004 and truncation 0.016. The continuous depth path has no separate 3.0 cutoff. `GG_MESH=native` selects the refined disks' native median, with a 3.0 cutoff. `GG_MESH=solid` selects higher-resolution GGGS rendering. Neither override enters the default table.
-- **Timing.** The default quick start runs once. The benchmark resets refinement three times and uses the last refined model for the paired mesh check. It alternates old and new renderers for two warmup pairs and 16 timed pairs. Equality checks, PLY packing, transfer and writing are outside the mesh timer. The [separate 8-round refinement experiment](results/refine_pairs.csv) alternates three configurations and restores the same optimizer state before every run.
-- **Resource controls.** Select one device per process via `CUDA_VISIBLE_DEVICES` or `GPU_START`. Set `GG_LANES=3` or `GG_VIEW_KERNEL=vsmallx1` to reduce memory pressure. `GG_PRIORITY=0` disables graph node priorities. Use `SCORE_JOBS` to adjust the scoring pool. These options can change performance.
+This command runs an independent fit per scan and checks rendering parity over 16 timed mesh pairs. The [published timing protocol](results/v1/README.md#measurement-protocol) uses four rounds with five mesh extractions each. Both use half-resolution RGB, the 640-step initialization schedule, 800 geometry updates and a 512³ TSDF.
 
 ## Original 2DGS
 
@@ -91,43 +71,3 @@ python -m benchmarks.score_dtu --repo "$REF" --data "$DTU" --gt "$DTU_GT" --seed
 ```
 
 The baseline already includes connected-component filtering. Sprint invokes the same scorer with `--raw` to retain the largest triangle component before culling. The scorer runs the external 2DGS mask and distance scripts with a fixed sampling seed, explicit vertex remapping and OpenCV dilation using the original disk footprint. It records the evaluator's file hashes. The results use DTU millimeters after scale recovery.
-
-## Archived v0.x previews
-
-Reproduce the Sprint V4 baseline (`v5old`) with the following command. For the seven published sheets, repeat for scans 24, 40, 65, 83, 97, 105 and 110. Use the reference outputs above and generate the v0.6 configuration with `GG_LEGACY=1 EVAL=1 ./sprint scan24 v5final`.
-
-```bash
-EVAL=1 REPS=3 MESH_REPS=5 MESH_WARMUP=2 GG_AUTO_SORT=0 GG_FROZEN=0 GG_BACKEND=legacy \
-  ./sprint scan24 v5old
-python -m benchmarks.preview --scans 24 --old v5old --new v5final
-```
-
-[The renderer](preview.py) uses the calibrated camera and crop for each scene, with flat triangle normals and identical lighting. It checks silhouette overlap, then saves the full frames, crops, comparison sheets and camera metadata under `SPRINT_OUT/views`. Repeated training can produce different meshes.
-
-## V6 diagnostics
-
-These optional tests use fresh tags. The ordered kernels are intended for a single diagnostic stream with up to 131,072 primitives and 524,288 sort entries. Build once with `ORDERED=1` to include them. They are excluded from production timings.
-
-```bash
-ORDERED=1 bash refinement/build.sh
-export EVAL=1
-for n in 24 37 40 55 63 65 69 83 97 105 106 110 114 118 122; do
-  GG_FACTORIAL=1 GG_SEED=42 ./sprint scan$n v6f42
-  GG_DRIFT=1 GG_ORDERED_NORMAL=1 GG_ORDERED_RASTER=1 GG_PROBE_MESH=1 GG_SEED=42 \
-    ./sprint scan$n v6pair
-done
-for n in 24 110 118; do
-  for seed in 43 44 45; do
-    GG_FACTORIAL=1 GG_SEED=$seed ./sprint scan$n v6f$seed
-  done
-  GG_DRIFT=1 ./sprint scan$n v6drift
-  GG_DRIFT=1 GG_ORDERED_NORMAL=1 ./sprint scan$n v6norm
-  GG_DRIFT=1 GG_ORDERED_NORMAL=1 GG_ORDERED_RASTER=1 ./sprint scan$n v6ordered
-  python -m benchmarks.errors_v6 scan$n v5old original
-  python -m benchmarks.errors_v6 scan$n v5final original
-  python -m benchmarks.errors_v6 scan$n v5final permuted
-done
-python -m benchmarks.collect_v6
-```
-
-The [collector](collect_v6.py) expects the run names above, including scored `v5old` and `v5final` meshes for the three focus scenes. It validates the experimental controls and writes seven CSVs to `SPRINT_OUT/v6_results`. This protocol requires matched inputs and no capacity retries. To verify the published numbers and image digests without CUDA or training data, run `python tests/check_results.py` from the repository root.
