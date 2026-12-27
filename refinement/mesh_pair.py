@@ -46,7 +46,12 @@ def verify(views,ref,cams):
                            f'{int((b!=r).sum())} RGB elements')
     if not torch.isfinite(d).all() or int(ref.peak)!=views.peak:
         raise RuntimeError('Nonfinite depth or inconsistent pair count')
-    return dict(depth=digest(d.cpu().numpy()),rgb=digest(r.cpu().numpy()))
+    checks = dict(depth=digest(d.cpu().numpy()),rgb=digest(r.cpu().numpy()))
+    if views.with_normals:
+        if not torch.equal(views.normals, ref.normals):
+            raise RuntimeError('Mismatch in rendered normals')
+        checks['normals'] = digest(views.normals.cpu().numpy())
+    return checks
 
 
 @torch.no_grad()
@@ -60,6 +65,10 @@ def measure(solid,render,cams,bg,packed,out):
         raise ValueError('Invalid mesh repetitions')
     patch = int(os.getenv('GG_PATCH','16')) if solid is not None and hasattr(solid,'lanes') else 16
     libs = [load_cuda(patch),load_cuda(16)] if paired else [load_cuda(patch)]
+    filter_depth = getattr(solid, 'with_normals', False)
+    if filter_depth:
+        from selffence import camera_rays, depth_mask
+        rays = camera_rays(packed, solid.size)
     rows = [[],[]]
     def once(index,output):
         obj = reference if index else solid
@@ -70,6 +79,9 @@ def measure(solid,render,cams,bg,packed,out):
         else:
             depth,rgb = obj.maps(cams)
         depth.masked_fill_(bg,0.)
+        if filter_depth:
+            keep = depth_mask(depth, rays, obj.normals)
+            depth.masked_fill_(~keep, 0.)
         rendered = now()
         stats = fuse_gpu(dll,packed,depth,rgb,np.zeros(3),2.048,512,4.,1,output,start=rendered)
         return dict(render_s=rendered-start,integrate_s=stats['integrate_s'],extract_s=stats['extract_s'],
@@ -94,6 +106,7 @@ def measure(solid,render,cams,bg,packed,out):
 
     result = summary(rows[0])
     result['patch'] = patch
+    result['selffence'] = filter_depth
     if hasattr(solid,'lanes'):
         result.update(lanes=solid.n,kernel=solid.key,priority=solid.priority,capacity=solid.cap,
                       peak=solid.peak,retries=solid.retries,compact=solid.compact,spill_retries=solid.spill_retries)

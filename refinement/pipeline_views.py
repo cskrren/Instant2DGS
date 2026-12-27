@@ -64,6 +64,8 @@ class Lane:
                 torch.maximum(self.peak, p['radii'][-1], out=self.peak)
                 if scene.compact:
                     torch.maximum(self.overflow,p['mask'].flatten()[0],out=self.overflow)
+                if scene.with_normals:
+                    self.normal = p['normal']
                 return p['median_depth'][0], (p['render'].clamp(0,1)*255).byte().permute(1,2,0).contiguous()
             if warm:
                 for _ in range(2):
@@ -96,6 +98,9 @@ class PipelineViews:
         self.cams = pc.live_cameras
         self.gg = gg
         self.key = key or os.getenv('GG_VIEW_KERNEL','vmapx1')
+        self.with_normals = os.getenv('GG_SELFFENCE', '0') == '1'
+        if self.with_normals:
+            self.key = 'zfullx1'
         self.compact = self.key=='vsmallx1' and os.getenv('GG_SHORT_SPILL','1')=='1'
         if self.key not in ('vsmallx1','vmapx1','vmquadx1','zfullx1','zquadx1'):
             raise ValueError('Unsupported view kernel')
@@ -161,6 +166,8 @@ class PipelineViews:
             raise ValueError('inconsistent training view indices')
         depth = torch.empty((len(cameras),*self.size),device='cuda')
         colors = torch.empty((*depth.shape,3),device='cuda',dtype=torch.uint8)
+        if self.with_normals:
+            self.normals = depth.new_empty((len(cameras), 3, *self.size))
         parent = torch.cuda.current_stream()
         while True:
             # Use disjoint outputs. Join every stream even on exception before
@@ -172,6 +179,8 @@ class PipelineViews:
                     lane = self.lanes[i % self.n]
                     with torch.cuda.stream(lane.stream):
                         lane.submit(pose,d,rgb)
+                        if self.with_normals:
+                            self.normals[i].copy_(lane.normal)
             finally:
                 for lane in self.lanes:
                     parent.wait_stream(lane.stream)

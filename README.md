@@ -6,7 +6,7 @@
 
 [Full video · 33.5 s](assets/v1/Instant2DGS.mp4) · [Seven matched views](benchmarks/results/v1/README.md#matched-views) · [Quick start](#quick-start)
 
-## DTU results
+## DTU results (v1.0)
 
 | Method | Mesh → scan (mm) ↓ | Scan → mesh (mm) ↓ | Chamfer (mm) ↓ | Training (s) ↓ | Mesh (ms) ↓ |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -52,7 +52,7 @@ Place the [DTU inputs](benchmarks/README.md#data) under `data/DTU/`, then run:
 ./sprint scan24
 ```
 
-Find the mesh in `output/sprint/meshes/scan24/`. [Reproduce the benchmark](benchmarks/README.md)
+Find the mesh in `output/sprint/meshes/scan24/`. The default half-resolution pipeline now applies [SelfFence](https://arxiv.org/abs/2612.38340) before TSDF fusion. It rejects grazing views and inconsistent normals, which can leave gaps in sparsely observed regions. Use `GG_SELFFENCE=0 ./sprint scan24` for the unfiltered v1.0 behavior shown above. [Benchmark instructions](benchmarks/README.md)
 
 ## Citation
 

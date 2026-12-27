@@ -35,16 +35,22 @@ EVAL=1 ./sprint scan24 --check-data
 
 Only the pinned evaluation scripts are needed for scoring. To train the original baseline, also follow the [reference installation instructions](https://github.com/hbb1/2d-gaussian-splatting#installation) in a separate environment. Avoid putting either upstream repository on the global Python import path because the projects share module names.
 
-## Instant2DGS v1.0
+## Instant2DGS
 
 Run [full_eval.py](../full_eval.py) with a fresh label. It writes a CSV under `SPRINT_OUT`. Use `--scans 24 40 65` for a subset.
 
 ```bash
-python full_eval.py release10
-python full_eval.py release10 --summary-only
+python full_eval.py baseline
+python full_eval.py baseline --summary-only
+
+# Reproduce the unfiltered v1.0 path
+python full_eval.py release10 --v1
+python full_eval.py release10 --v1 --summary-only
 ```
 
-This command runs an independent fit per scan and checks rendering parity over 16 timed mesh pairs. The [published timing protocol](results/v1/README.md#measurement-protocol) uses four rounds with five mesh extractions each. Both use half-resolution RGB, the 640-step initialization schedule, 800 geometry updates and a 512³ TSDF.
+The default run checks RGB, depth and rendered normals between the pipeline and reference renderer, applies the same dual-axis SelfFence mask rule to each, then checks mesh vertices, colors and oriented faces. The v1.0 path skips normals and filtering. Use the same mode for training and summary; the script rejects mismatched records.
+
+Each run uses an independent fit per scan and 16 timed mesh pairs. The [published timing protocol](results/v1/README.md#measurement-protocol) uses four rounds with five mesh extractions each. Both use half-resolution RGB, the 640-step initialization schedule, 800 geometry updates and a 512³ TSDF.
 
 ## Original 2DGS
 

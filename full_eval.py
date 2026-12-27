@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent
 SCANS = (24, 37, 40, 55, 63, 65, 69, 83, 97, 105, 106, 110, 114, 118, 122)
 
 
-def row(out, tag, n):
+def row(out, tag, n, filtered):
     scene = f"scan{n}"
     folder = out / "fits" / scene / tag
     live = json.loads((folder / "live.json").read_text())
@@ -23,7 +23,9 @@ def row(out, tag, n):
     if not (live["name"] == scene and live["tag"] == tag and live["steps"] == 800
             and live["ig2_steps"] == 640 and len(runs) == 3
             and all(r["splits"] == "zbothx2" and r["fused_adam"] and r["indexed_ncc"] and r["seed"] == 42 for r in runs)
-            and mesh["kernel"] == "vmapx1" and len(mesh["mesh_samples"]) == 16
+            and mesh.get("selffence", False) == filtered
+            and (not filtered or "normals" in mesh["verified"])
+            and mesh["kernel"] == ("zfullx1" if filtered else "vmapx1") and len(mesh["mesh_samples"]) == 16
             and all(k in mesh["verified"] for k in ("depth", "rgb", "vertices_rgb", "oriented_faces"))):
         raise ValueError(f"Unexpected Sprint configuration for {scene}")
     times = dict(init_s=live["train_s"], refine_s=median(r["seconds"] for r in runs),
@@ -42,17 +44,18 @@ def main():
     parser.add_argument("tag", help="new run label, starting with a letter")
     parser.add_argument("--scans", type=int, nargs="+", choices=SCANS, default=SCANS)
     parser.add_argument("--summary-only", action="store_true", help="read existing results without training")
+    parser.add_argument("--v1", action="store_true", help="reproduce v1.0 without SelfFence")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]*", args.tag) or len(set(args.scans)) != len(args.scans):
         parser.error("Expected a valid label and distinct scan numbers")
     out = Path(os.getenv("SPRINT_OUT", ROOT / "output/sprint")).resolve()
     if not args.summary_only:
         env = {k: v for k, v in os.environ.items() if not k.startswith("GG_")}
-        env.update(EVAL="1", GG_COMPARE="1", GG_SEED="42", REPS="3", MESH_REPS="16",
+        env.update(EVAL="1", GG_COMPARE="1", GG_SELFFENCE="0" if args.v1 else "1", GG_SEED="42", REPS="3", MESH_REPS="16",
                    MESH_WARMUP="2", GG_MESH="half", IG2_STEPS="640", NO_SAVE="0", SPRINT_OUT=str(out))
         for n in args.scans:
             subprocess.run([str(ROOT / "sprint"), f"scan{n}", args.tag], env=env, check=True)
-    rows = [row(out, args.tag, n) for n in args.scans]
+    rows = [row(out, args.tag, n, not args.v1) for n in args.scans]
     target = out / (args.tag + "_" + "-".join(str(n) for n in args.scans) + ".csv")
     with target.open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]))

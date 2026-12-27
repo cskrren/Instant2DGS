@@ -72,6 +72,12 @@ def configure(n):
     if (mode == "live_joint" and frozen and flag("GG_DIRECT") and not flag("GG_TIED")
             and not flag("GG_TRACE") and not flag("DETAIL") and not flag("GG_LEGACY")):
         env["SPLITS"] = "zbothx2"
+    supported = mode == "live_joint" and mesh == "half" and env["GG_BACKEND"] == "pipeline"
+    # Preserve explicit kernel benchmarks and diagnostic modes.
+    default_filter = supported and env.get("GG_VIEW_KERNEL", "zfullx1") == "zfullx1"
+    env.setdefault("GG_SELFFENCE", "1" if default_filter else "0")
+    if flag("GG_SELFFENCE") and not default_filter:
+        raise ValueError("GG_SELFFENCE=1 requires the half-resolution live pipeline with zfullx1")
     return mode
 
 

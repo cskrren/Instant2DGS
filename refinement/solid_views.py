@@ -8,6 +8,7 @@ class SolidViews:
     @torch.no_grad()
     def __init__(self,pc,gg,div=1):
         start=gg.now()
+        self.with_normals = os.getenv('GG_SELFFENCE', '0') == '1'
         self.pc=pc
         self.cams=pc.live_cameras
         self.div=div
@@ -36,6 +37,8 @@ class SolidViews:
             def render():
                 pack=gg.render(self.ref,self.model,self.pipe,self.bg,0.)
                 torch.maximum(self.peak,pack['radii'][-1],out=self.peak)
+                if self.with_normals:
+                    self.normal = pack['normal']
                 return pack['median_depth'][0],(pack['render'].clamp(0,1)*255).byte().permute(1,2,0)
             with torch.cuda.stream(stream):
                 for _ in range(2):render()
@@ -53,6 +56,8 @@ class SolidViews:
         h,w=self.z.shape
         depth=torch.empty((len(cameras),h,w),device='cuda')
         colors=torch.empty((*depth.shape,3),device='cuda',dtype=torch.uint8)
+        if self.with_normals:
+            self.normals = depth.new_empty((len(cameras), 3, h, w))
         for i,(a,c) in enumerate(zip(self.cams,cameras,strict=True)):
             if a.image_name!=c['name'] or (h,w)!=(c['H'],c['W']):
                 raise ValueError('inconsistent training view indices')
@@ -60,6 +65,8 @@ class SolidViews:
             self.graph.replay()
             depth[i].copy_(self.z)
             colors[i].copy_(self.rgb)
+            if self.with_normals:
+                self.normals[i].copy_(self.normal)
         self.validate()
         return depth,colors
 
